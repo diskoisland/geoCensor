@@ -2,45 +2,254 @@
 % Please edit documentation in R/declustering.R
 \name{declustering_sensitivity}
 \alias{declustering_sensitivity}
-\title{Assess censored lognormal estimates across declustering cell sizes}
+\title{Check how cell declustering changes a censored lognormal estimate}
 \usage{
-declustering_sensitivity(df, cell_sizes, x_col, y_col, n_offsets = 10)
+declustering_sensitivity(
+  df,
+  cell_sizes,
+  x_col,
+  y_col,
+  n_offsets = 10,
+  review_thresholds = list(),
+  project_col = NULL
+)
 }
 \arguments{
-\item{df}{Data frame containing the standard censoring columns used by
+\item{df}{Data frame with the standard censoring columns used by
 \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} and projected coordinates.}
 
-\item{cell_sizes}{Positive cell widths to assess, in coordinate units.}
+\item{cell_sizes}{Cell widths to try, in coordinate units.}
 
-\item{x_col, y_col}{Names of numeric projected coordinate columns.}
+\item{x_col, y_col}{Names of the projected coordinate columns.}
 
-\item{n_offsets}{Grid origins per axis, passed to \code{\link[=cell_declustering_weights]{cell_declustering_weights()}}.}
+\item{n_offsets}{Grid origins per axis, passed to
+\code{\link[=cell_declustering_weights]{cell_declustering_weights()}}.}
+
+\item{review_thresholds}{Named list overriding any of the review thresholds.
+These are screening conventions, not calibrated statistical tests.
+Defaults:
+\itemize{
+\item \code{min_weighted_exact_fraction = 0.05}
+\item \code{min_exact_weight_retention = 0.25}
+\item \code{dense_cell_fraction = 0.05}
+\item \code{min_dense_exact_fraction = 0.8}
+\item \code{min_dense_exact_enrichment = 1.25}
+\item \code{min_left_weight_far_above_geomean = 0.9}
+\item \code{min_limit_geomean_ratio = 10}
+\item \code{min_project_exact_fraction = 0.8}
+\item \code{max_unweighted_geomean_ratio = 2}
+\item \code{max_grid_geomean_ratio = 2}
+}}
+
+\item{project_col}{Optional name of the column holding source-project
+labels. The name is case-sensitive. If \code{NULL}, or if the column isn't
+present, the project check is reported as not assessed. Labels are trimmed
+of surrounding spaces but otherwise used as given: spellings are not
+reconciled and missing labels are not filled in.}
 }
 \value{
-A tibble with one row per cell size, original and usable row counts,
-the common unweighted geometric mean, weighted fit fields, exact_fraction,
-weighted_exact_fraction, weighted_left_fraction, weighted_right_fraction,
-and Kish weight effective sample size. The latter measures weight imbalance, not the number
-of spatially independent observations. Confidence limits are missing because
-a spatial uncertainty procedure has not been applied.
+A tibble with one row per cell size. The main groups of columns are:
+\itemize{
+\item Row counts: rows supplied and rows usable for the fit.
+\item \code{unweighted_geomean} (the same baseline on every row) and the weighted
+fit for that cell size.
+\item Shares by censoring type: \code{exact_fraction}, \code{weighted_exact_fraction},
+\code{weighted_left_fraction} and \code{weighted_right_fraction}.
+\item The Kish effective sample size of the weights. It measures how uneven
+the weights are, not how many spatially independent samples there are.
+\item Counts of coordinate pairs and occupied cells, plus the dense-cell,
+reporting-limit and cell-size diagnostics described in Details.
+\item One column per review check, plus \code{declustering_review_status},
+\code{declustering_review_reasons}, \code{declustering_unassessed_checks} and
+\code{declustering_review_thresholds}.
+}
+
+Confidence limits are left missing for the weighted fits, because no
+spatial uncertainty method has been applied to them.
 }
 \description{
-Compares a common unweighted baseline with spatially weighted censored
-lognormal estimates. Weights use only rows with usable chemistry and finite
-projected coordinates, so the comparison uses the same observations.
+Fits the censored lognormal of \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} once without weights and
+once with cell-declustering weights for each requested cell size, then
+reports how far the estimate moves. A set of review checks flags results
+that deserve a closer look before the weighted estimate is used. Every fit
+uses the same records: those with usable chemistry and finite projected
+coordinates.
 }
 \details{
-This is a sensitivity analysis, not a complete correction for preferential
-sampling. It does not infer concentrations in unsampled cells. Apply separately
-within each sampling medium and meaningful spatial/geological domain.
-exact_fraction is the proportion of usable rows with exact observations.
-The weighted fractions describe the share of total declustering weight carried
-by each observation type on that same subset; they sum to one when data exist
-and are missing when no rows are usable. They are descriptive, not effective
-information counts or validated reliability thresholds. A small share of weight
-on exact values can make location and scale estimation sensitive even when
-many raw records are present. No new exclusion rule or confidence interval
-follows from these fractions.
-Method-review counts use the same chemistry/coordinate subset as the fit.
-Input counts include all supplied rows; see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
+This is a sensitivity analysis. It shows how much an estimate depends on
+declustering. It does not fully correct for preferential sampling, and it
+does not estimate concentrations where there are no samples. Run it
+separately for each sampling medium and each meaningful spatial or
+geological domain.
+
+Throughout, "exact" means a record coded as uncensored; it says nothing about
+measurement precision. Coordinate pairs are counted exactly as given and are
+not assumed to be distinct sampling sites. Right-censored records are never
+counted as nondetects.
+
+Analytical-method review counts use the same rows as the fit; the input
+counts include every row supplied (see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}).
+}
+\section{Shares of records and of weight}{
+
+\code{exact_fraction} is the share of usable rows that are exact. The weighted
+fractions are the shares of total declustering weight on exact,
+left-censored and right-censored records, over the same rows. They sum to
+one when there is data and are missing when no rows are usable.
+
+These shares describe the data. They are not effective sample sizes or
+reliability thresholds, and nothing is excluded because of them. They matter
+because when little of the weight sits on exact values, the fitted location
+and spread can be sensitive even with many records.
+
+\code{weighted_exact_retention} is the weighted exact fraction divided by the raw
+exact fraction: how much of their original influence the exact values keep
+once the weights are applied.
+}
+
+\section{Dense cells}{
+
+At each grid origin, the dense cells are the top
+\verb{ceiling(dense_cell_fraction * occupied cells)} cells by record count. Cells
+that tie at the cutoff share the remaining places equally. Dense-cell
+membership is used only for these diagnostics; it doesn't change the weights
+or remove records.
+
+Averaged over origins, the output reports the share of all records in dense
+cells (\code{dense_record_fraction_mean}), the share of exact records in dense
+cells (mean, minimum and maximum), and the ratio of the two means
+(\code{dense_exact_enrichment}). Enrichment can be at most
+\code{1 / dense_record_fraction_mean}, reported as \code{dense_exact_enrichment_max};
+ties can make the true maximum lower. The minimum and maximum across origins
+show how much grid placement matters; they are not confidence intervals.
+}
+
+\section{Reporting-limit diagnostics}{
+
+For a finite fit:
+\itemize{
+\item \code{left_weight_above_geomean} is the total weight on left-censored records
+whose limits are above the fitted geometric mean.
+\item \code{left_weight_far_above_geomean} is the total weight on left-censored
+records whose limits are at least \code{min_limit_geomean_ratio} times the
+fitted geometric mean.
+\item \code{weighted_median_left_limit} is the weighted median of the left-censored
+limits, and \code{geomean_to_left_limit} is the fitted geometric mean divided by
+that median.
+}
+
+These show how far the fit extrapolates below the reporting limits. They do
+not establish the direction of any bias, whether the lognormal model fits,
+or bounds on the population.
+}
+
+\section{Comparing geometric means}{
+
+\itemize{
+\item \code{unweighted_weighted_geomean_ratio} compares each weighted fit with the
+unweighted baseline as the larger of weighted/unweighted and
+unweighted/weighted. \code{weighted_to_unweighted_geomean} keeps the direction
+of the change.
+\item \code{grid_geomean_ratio} is the largest over the smallest geometric mean
+across the distinct cell sizes with finite positive fits, repeated on
+every row. It depends on which cell sizes are supplied, not on their order
+or on repeats. \code{n_finite_cell_sizes} records how many sizes contributed.
+}
+
+Neither ratio is a bound.
+}
+
+\section{Review checks}{
+
+Each check has its own column: \code{TRUE} means flagged, \code{FALSE} means checked
+and not flagged, and \code{NA} means not assessed.
+\itemize{
+\item \code{review_low_weighted_exact}: the weighted exact fraction is below
+\code{min_weighted_exact_fraction}.
+\item \code{review_exact_weight_loss}: the weighted exact retention is below
+\code{min_exact_weight_retention}.
+\item \code{review_clustered_exact}: exact records are concentrated in dense cells.
+Flags when at least \code{min_dense_exact_fraction} of exact records are in
+dense cells, the enrichment is at least \code{min_dense_exact_enrichment}, and
+not every occupied cell counts as dense.
+\item \code{review_project_concentration}: one source project dominates the exact
+records. Flags when one project holds at least
+\code{min_project_exact_fraction} of the exact records, at least
+\code{min_dense_exact_fraction} of that project's exact records are in dense
+cells, and the overall enrichment is at least
+\code{min_dense_exact_enrichment}. It looks for a single dominant project, not
+the combined share of several.
+\item \code{review_reporting_limits}: at least \code{min_left_weight_far_above_geomean}
+of the total weight is on left-censored records with limits at least
+\code{min_limit_geomean_ratio} times the fit (by default, 90\% of the weight on
+limits ten times or more above the fit). Heavy censoring alone does not
+trigger this check; deep extrapolation below the limits does.
+\item \code{review_unweighted_shift}: the weighted and unweighted geometric means
+differ by more than \code{max_unweighted_geomean_ratio}. This doesn't need
+more than one cell size.
+\item \code{review_grid_sensitivity}: the geometric mean changes by more than
+\code{max_grid_geomean_ratio} across cell sizes.
+}
+}
+
+\section{When a check is not assessed}{
+
+A check is reported as \code{NA} rather than \code{FALSE} whenever the data can't rule
+the problem out:
+\itemize{
+\item The two clustering checks are \code{NA} when there are no exact records.
+\item If the capture condition is met but the enrichment threshold is out of
+reach because dense cells already hold most of the records, the clustering
+checks are \code{NA} with the detail \code{enrichment_unattainable}, instead of a
+misleading \code{FALSE}.
+\item Missing project labels are treated as unknown, not as one extra project.
+They can't cancel a flag a known project has already earned. A \code{FALSE}
+needs either complete labels, or proof that even giving every unlabelled
+record to the largest project couldn't reach
+\code{min_project_exact_fraction}.
+\item When two or more projects tie for the lead and could reach the threshold,
+the project check is \code{NA} with the detail \code{tied_dominant_projects}, so
+renaming a project can never decide the result. \code{dominant_project_tied}
+marks the tie; \code{dominant_exact_project} then shows only the first of the
+tied labels.
+\item The cell-size check is \code{NA} with fewer than two fitted cell sizes, or when
+a failed fit could be hiding a larger change and the fitted ones don't
+already trigger it.
+}
+
+After choosing \code{project_col}, look at \code{project_context_status}: a misspelt
+name shows up there as \code{column_absent}, and the project check stays not
+assessed.
+}
+
+\section{Review status and reasons}{
+
+\code{declustering_review_status} summarises the checks:
+\itemize{
+\item \code{estimate_unavailable}: the weighted fit is missing or not positive.
+\item \code{review_declustering}: at least one check flagged.
+\item \code{review_incomplete}: nothing flagged, but at least one check was not
+assessed.
+\item \code{no_configured_flags}: every check ran and none flagged.
+}
+
+None of these certifies a valid regional reference value.
+
+\code{declustering_review_reasons} lists every flagged check, followed by each
+unassessed check marked \verb{:not_assessed} (sometimes with a detail such as
+\verb{:enrichment_unattainable}). An empty string therefore means every check
+ran and none flagged, not that inputs were missing. The thresholds used are
+stored as \code{name=value} text in \code{declustering_review_thresholds}, so they
+survive an ordinary CSV export.
+
+The checks never remove records, change weights, hide a finite fit, choose
+a cell size or substitute another estimate. Differences in source project,
+method, horizon, depth or size fraction need their own review, with
+\code{\link[=sampling_support_audit]{sampling_support_audit()}} and method-stratified analyses. No check can
+detect sample-support differences that weren't recorded, or anything about
+unsampled ground.
+}
+
+\references{
+Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }

@@ -1,57 +1,64 @@
-#' Audit geographic overlap of recorded analytical methods
+#' Check whether different analytical methods sampled the same areas
 #'
-#' Counts occupied projected grid cells by method and shared cells between
-#' named method codes at several cell sizes and deterministic grid placements.
-#' Use one element and a scientifically selected sampling medium/domain.
+#' If two methods were used in different places, comparing their results mixes
+#' method with geography. This counts, for each method code, the grid cells its
+#' samples occupy, and for each pair of methods how many cells they share, at
+#' several cell sizes and grid placements. Use it for one element in one
+#' sampling medium and domain.
 #'
-#' @param df Observations with the standard censoring columns used by
-#'   [fit_cen_lognorm()] and projected coordinates. If species is supplied, its
-#'   nonblank values must identify at most one element; select an element first.
-#' @param cell_sizes Positive finite square-cell widths in coordinate units.
-#'   Sorted unique sizes are returned.
-#' @param x_col,y_col Distinct numeric projected coordinate column names.
-#'   Project longitude/latitude first; a CRS cannot be verified from numbers.
-#' @param n_offsets Equally spaced grid placements per axis. Default 2 evaluates
-#'   four placements. Increase to inspect more placements; this is not a random
-#'   sample or a confidence calculation.
-#' @param method_col Method-code column; default amethod. An absent column leaves
-#'   method information missing, rather than inferred.
-#' @return A list with support (one row of input/chemistry/coordinate counts and
-#'   the common grid anchor), methods (counts and occupied-cell minima/means/
-#'   maxima per code/size), and pairs (shared/union-cell and Jaccard summaries
-#'   across placements for each pair of named codes/size). Jaccard is shared
-#'   occupied cells divided by their union. Counts describe records and exact
-#'   coordinate pairs, not independently sampled sites.
+#' @param df Records with the standard censoring columns of [fit_cen_lognorm()]
+#'   and projected coordinates. If there is a `species` column, it must hold a
+#'   single element; select one first.
+#' @param cell_sizes Cell widths in coordinate units. Results are given for the
+#'   sorted, unique sizes.
+#' @param x_col,y_col Projected coordinate columns (two different columns).
+#'   Project longitude and latitude first; the coordinate system can't be
+#'   checked from the numbers.
+#' @param n_offsets Grid placements per axis, evenly spaced. The default of 2
+#'   gives four placements. More placements show more of the sensitivity to
+#'   grid position; they are not a random sample.
+#' @param method_col Method-code column. Default `"amethod"`. If absent, method
+#'   information is reported as missing, not guessed.
+#' @return A list with:
+#'   * `support`: one row of record counts (input, usable chemistry, usable
+#'     coordinates) and the grid anchor.
+#'   * `methods`: for each method code and cell size, record counts and the
+#'     minimum, mean and maximum number of occupied cells across placements.
+#'   * `pairs`: for each pair of named codes and cell size, shared cells, the
+#'     union of cells, and the Jaccard index (shared divided by union),
+#'     summarised across placements.
+#'
+#'   Counts are of records and exact coordinate pairs, not independent sites.
 #' @details
-#' Uses only interval-valid chemistry with finite coordinate pairs. Missing
-#' coordinates and excluded chemistry are counted separately. Every recorded
-#' method bucket is retained in methods, including invalid-only or unlocated
-#' buckets. Case and surrounding whitespace are normalized as in
-#' [flag_analytical_methods()]. Blank/absent methods and literal UNKNOWN remain
-#' explicit unresolved buckets and do not enter named-method pairs. Other
-#' supplied codes are labels, not verified quantitative procedures.
+#' **Which records count.** Only records with valid chemistry and finite
+#' coordinates are mapped; the others are counted separately. Every method code
+#' appears in `methods`, even one whose records are all unusable or unlocated.
+#' Codes are compared ignoring case and spaces, as in
+#' [flag_analytical_methods()]. Missing, blank and `UNKNOWN` methods are
+#' listed but left out of the pairs. Other codes are just labels; they aren't
+#' verified as procedures.
 #'
-#' Pairs are retained even if one named code has no usable spatial observations;
-#' their comparison metrics stay NA with zero evaluated placements. A code with
-#' no usable spatial observations has missing occupied-cell metrics, not zero.
-#' When both codes have spatial data, an observed zero shared-cell count is a
-#' genuine zero for that placement/scale. Empty domains keep missing anchors
-#' and empty method/pair tables. No location, concentration or method is imputed.
+#' **Missing versus zero.** A pair is listed even if one method has no mapped
+#' records; its comparison is then `NA`, with zero placements evaluated. A
+#' method with no mapped records has missing cell counts, not zero. When both
+#' methods have mapped records, zero shared cells is a real zero. With no
+#' usable records at all, the anchor is missing and the tables are empty.
+#' Nothing is imputed.
 #'
-#' All methods use the same grid at each placement, anchored to the minima of
-#' all spatially usable observations, including unresolved methods. Cells are
-#' half-open: floor((coordinate - anchor) / cell_size + offset), with offsets
-#' 0, 1/n_offsets, ..., (n_offsets-1)/n_offsets. Anchoring makes the calculation
-#' invariant to a common coordinate translation within numerical precision.
-#' Minima/maxima describe sensitivity to these placements, not confidence limits.
+#' **The grid.** All methods share one grid per placement, anchored at the
+#' minimum coordinates of every mapped record (unresolved methods included), so
+#' shifting all coordinates together doesn't change the result. A record falls
+#' in cell `floor((coordinate - anchor) / cell_size + offset)`, with offsets
+#' 0, 1/n_offsets, ..., (n_offsets - 1)/n_offsets. The minimum and maximum
+#' across placements show sensitivity to grid position, not confidence limits.
 #'
-#' Shared cells do not establish paired samples, identical physical support,
-#' comparable geology/era/reporting design, analytical agreement or independence.
-#' Coordinates may be rounded/reused. This audit fits no concentration model,
-#' estimates no method bias, supplies no p-value, and does not correct preferential
-#' sampling or describe unsampled terrain. Spatial confidence limits remain
-#' experimental. Review overlap before interpreting method-stratified estimates.
-#' @seealso [analyze_elements()], [sampling_support_audit()], [declustering_sensitivity()]
+#' **What it doesn't show.** Sharing a cell doesn't make samples paired, of the
+#' same support, geology or era, analytically equivalent, or independent;
+#' coordinates may be rounded or reused. No model is fitted, no method bias
+#' estimated, no p-value given, and nothing is said about unsampled ground.
+#' Check overlap before interpreting method-stratified estimates.
+#' @seealso [analyze_elements()], [sampling_support_audit()],
+#'   [declustering_sensitivity()]
 #' @export
 method_spatial_overlap <- function(df, cell_sizes, x_col, y_col,
                                    n_offsets = 2, method_col = "amethod") {
@@ -125,7 +132,8 @@ method_spatial_overlap <- function(df, cell_sizes, x_col, y_col,
     for (dx in offsets) for (dy in offsets) {
       origin <- origin + 1L
       ix <- floor(x + dx); iy <- floor(y + dy)
-      # Use exact integer keys where possible; integer text must not round adjacent cells.
+      # One number per cell where it can be stored exactly; otherwise text keys
+      # with every digit written out, so neighbouring cells can't collide.
       width <- if (length(ix)) max(ix) + 1 else 1
       keys <- if (!length(iy) || width * (max(iy) + 1) <= 2^52) ix + width * iy else
         paste(sprintf("%.0f", ix), sprintf("%.0f", iy), sep = ":")

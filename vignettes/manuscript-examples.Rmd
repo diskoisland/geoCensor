@@ -1,0 +1,115 @@
+---
+title: "Empirical concentration bounds and spatial rank associations"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Empirical concentration bounds and spatial rank associations}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(geoCensor)
+```
+
+The installed examples demonstrate two distinct summaries. Empirical
+concentration bands and percentiles retain the uncertainty caused by censoring
+as allocation bounds. Rank associations use numerical pairs only, with
+declustering weights and exploratory whole-cell bootstrap intervals. These
+ranges have different meanings; the concentration bands are not bootstrapped.
+
+## Concentration intervals without substitution
+
+This small dataset is **simulated**. A result reported as less than 0.1 is an
+interval with upper censoring limit 0.1, rather than a concentration of 0 or 0.05.
+
+```{r bounds}
+x <- data.frame(
+  detected_val = c(0.04, 0.08, 0.12, 0.22, NA),
+  left_cen = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+  left_limit = c(NA, NA, NA, NA, 0.1),
+  right_cen = FALSE, right_limit = NA_real_,
+  weight = c(1, 1, 1, 1, 2)
+)
+censored_band_bounds(x, c(0, 0.05, 0.1, 0.2, Inf), "weight")$bands
+censored_quantile_bounds(x, c(0.1, 0.5, 0.9), "weight")$quantiles
+```
+
+Band boundaries include the lower and exclude the upper edge. A record
+contributes to a band's lower share only if its entire allowed interval is
+inside; it contributes to the upper share if it can overlap. Separate endpoint
+empirical distributions bound each quantile. These operations do not fit a
+lognormal model or replace a nondetect by an endpoint estimate.
+
+## Run all installed examples
+
+The runner creates a new output directory and uses deterministic simulated
+soil and sediment data if no file is supplied. No download or Arrow package is
+needed for the RDS route. The association workflow defaults to 1,000 resamples;
+the smaller run below is for trying the workflow.
+
+```{r batch, eval=FALSE}
+source(system.file("examples", "manuscript_examples.R", package = "geoCensor"))
+run_manuscript_examples("my_geocensor_demo", n_boot = 100, include_au = TRUE)
+```
+
+`S2/` holds bands and percentiles with no fitted distribution or bootstrap.
+`S3/` holds Ag associations and `SZ/` the optional Au target. Both association
+examples save all support rows, common weights, cell draws, interval status,
+figures and source/session provenance. A batch completion record distinguishes
+finished and interrupted runs. Use a new output directory for each attempt.
+
+## Use your own reviewed data
+
+A real-data run needs a user-supplied cohort RDS matching the installed input
+schema. The package does not supply manuscript datasets, reference results or
+figures. Keep a data dictionary, original source/qualifier/unit fields, method
+information and a ledger of your analytical-role and duplicate decisions with
+the input. Check that the data rights permit your intended use.
+
+```{r real, eval=FALSE}
+cohort_file <- file.choose() # your reviewed list(cohort, pairs, provenance)
+run_manuscript_examples(
+  "my_reviewed_results", input = cohort_file,
+  n_boot = 1000, include_au = TRUE
+)
+```
+
+The example uses the recorded parent frame; it does not curate raw USGS exports
+or make a new duplicate-selection decision. Preserve the actual analytical
+method of each companion element rather than assuming that all share one
+instrument or digestion. Original fields and source-row identifiers remain
+distinct from derived concentrations and bounds.
+
+Supply your own recorded bootstrap draws through `draws` when replaying a
+specific prior run. Otherwise the workflow creates native R draws and records
+them with the output. No source download is performed by this example.
+
+## Spatial and statistical definitions
+
+`spatial_cell_weights()` uses explicit projected coordinates and origins:
+`floor((x_m - dx) / cell_size)` on each axis. At 20 km, the default averages
+equal-cell weights over all 100 combinations of 0, 2, ..., 18 km offsets and
+normalizes within medium. It deliberately differs from the existing
+extent-anchored `cell_declustering_weights()` convention.
+
+Ordinary average ranks are calculated within each numerical pair set. A weighted
+Pearson correlation of those ranks uses fixed common weights, normalized within
+the pair set. For each resample, one origin is selected and all C occupied parent
+cells are resampled C times with replacement; multiplicities multiply the point
+weights and the replicated pair set is reranked. Draws are shared across elements
+within medium. Recorded draws reproduce the reviewed intervals; fresh native R
+draws can differ through Monte Carlo variation.
+
+The display requires at least 500 numerical pairs, two recorded source labels
+and two distinct values in **both media**. Those labels are not independent
+campaigns. Intervals need at least 20 occupied numerical-pair cells at every
+origin and 950 valid draws in a 1,000-resample analysis. Coefficients for
+highly censored elements describe the detected subset, with exclusions reported.
+Unavailable estimates stay unavailable. Changing the target to Au retains the
+supplied parent frame; it does not select every gold analysis in an archive.
+
+These checks establish numerical reproducibility, not representative national
+sampling or calibrated population coverage. Correlations do not identify mineral
+hosts, contamination sources or causation. The source-specific preparation and
+analytical context remain necessary for interpretation.

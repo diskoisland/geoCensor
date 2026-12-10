@@ -1,3 +1,214 @@
+# geoCensor 1.3.1
+
+Final release candidate; not yet published. Includes the PCA, PMF and review
+corrections developed through 1.3.1.9006.
+
+## Compositional PCA and maps
+
+* Add `pca_coda()`: principal component analysis of element concentrations as
+  compositions, fitted in isometric log-ratio coordinates with loadings
+  reported on the centred log-ratio (clr) scale. The robust option uses the
+  minimum covariance determinant (Filzmoser, Hron and Reimann 2009) and needs
+  `robustbase` (Suggests). Full-covariance distances require identifiable
+  covariance. Chi-squared outlier flags are screening conventions, unsuitable
+  as calibrated flags for regional data that mix geological populations.
+* Add `declustered_cell_map()`: maps occupied cells for one grid origin,
+  filled by record count, summed weight, fraction exact, or a weighted
+  geometric mean or median of exact values. State borders and a combined-media
+  panel are optional. Record identities, coordinates and supplied weights are
+  checked; supplied weights stay on their recorded scale. Censored and
+  otherwise unavailable records remain distinct.
+* Add `pca_coda_map()` for scores, distances, outlier flags and clr-relative
+  reconstruction ratios, as points or cell summaries, with optional state
+  borders, state labels, extent frames and spacing between medium panels.
+  Component directions are labelled using the signs of their loadings.
+  `value = "residual"` reports observed/predicted ratios for chosen elements
+  after reconstruction from the first `n_components`; the cell value is
+  `exp(median(log residual))`, with counts beyond `ratio_threshold`.
+  `element`, `n_components` and `ratio_threshold` follow the earlier arguments
+  so existing positional calls keep their meaning.
+* Add the installed `s3_clr_sensitivity.R` example, with row-level support
+  audits, classical and robust symmetric-balance associations (Kynclova, Hron
+  and Filzmoser 2017), and clr correlations for comparison. Scientific
+  selection, substitution, MCD and symmetric-balance settings are preserved.
+
+## Positive matrix factorization
+
+* Add `pmf()` and `pmf_inputs()` for non-negative factorization with analytical
+  uncertainty weighting, optional sample weights, robust fitting and multiple
+  starts. Sample weights can come from `spatial_cell_weights()`. Starts can
+  run in parallel on macOS and Linux. The accelerated hierarchical alternating
+  least-squares implementation follows the published methods, including Ang
+  and Gillis (2019); it is independent of EPA PMF 5.0 and PMF2/ME-2 and uses
+  none of their code.
+* Robust sweeps and convergence use the Huber objective, returned as
+  `Q_huber`. The default start-selection score is `Q_robust`, the documented
+  linear-tail score, rather than the objective itself; `select = "Q_huber"`
+  selects on the minimized objective. `selection` records the choice, and
+  print output names it. `Q_epa` and `Q_ratio_epa` separately use the EPA
+  exclusion convention; they are EPA-comparable only at `alpha = 4`.
+  Exact fits with objective zero count as converged.
+* Return every start's aligned element shares in `start_percent`, with
+  `min_r_to_best` and `max_share_difference` diagnostics in `starts`.
+  Print output flags starts within 0.5% of the lowest Q that allocate an
+  element differently by at least 5 percentage points. Alternative solutions
+  remain a model-interpretation issue, even when their objectives are close.
+* `pmf_inputs()` defaults to the documented EPA PMF 5.0 substitution and
+  uncertainty conventions for nondetects, over-range and missing values.
+  Optional `censored = "interval"` carries nondetects as `[0, L]`, over-range
+  values as `[U, Inf)`, and median-filled missing entries as `[0, Inf)`.
+  With `limits`, `pmf()` penalizes predictions only outside their intervals.
+  This is an experimental interval-distance penalty, not a Tobit likelihood.
+  The bootstrap, constraints, share-range scans, cross-validation and
+  uncertainty tuning carry these intervals through their refits.
+* Add `pmf_bootstrap()` to resample whole grid cells, refit from the base
+  solution, align factors by contribution correlation and report percentile
+  intervals for element shares. Replicate records include iterations and
+  `Q_huber`. Incomplete convergence warns; `require_converged` can omit those
+  refits from intervals. Loose stopping tolerances can keep refits close to
+  the base solution; these intervals do not establish calibrated coverage.
+* Add `pmf_constrained()` to pin profile entries to zero and report the rise
+  in Q overall and by element. Its relabelling check covers every factor.
+  Add `pmf_share_range()` to scan a scale-free ratio constraint for one
+  element's share while Q stays within a specified threshold. The range is
+  along that ratio path, not over all admissible solutions. Scans stop on a
+  rebuilt point, count every passed point for nonmonotonic paths, treat a
+  reached zero multiplier as closed, and retain an open extreme when the
+  walk runs off the scan.
+* Add `pmf_cv()` for cell-blocked bi-cross-validation of factor counts. It
+  accepts `select` and `weak`, repeats element partitions (`element_repeats`,
+  default 5), and returns held-out `element_scores`. Repeated partitions
+  reduce dependence on one grouping of elements that uniquely trace a factor.
+* Add `pmf_tune_uncertainty()` to adjust element error fractions using the
+  spread of scaled residuals. MAD uses its normal-consistency constant once;
+  results produced by the earlier double-constant development tuner require
+  refitting. `min_error_fraction` (default 0.01) is used and validated only
+  when lowering is allowed (`inflate_only = FALSE`). Raise-only tuning keeps
+  its earlier rule, and the sixth positional argument remains `subset`.
+  Interval-mode tuning rebuilds censored uncertainties using the tuned
+  fractions. Elevated Q/Qexp can reflect heavy tails, uncaptured structure
+  or misspecified uncertainties; tuning does not distinguish them.
+* Tuning records arguments, its rule and seed mode in `settings` and
+  `inputs$rules`. An omitted seed is the fixed default 1, a supplied whole
+  number is explicit, and `seed = NULL` uses the caller's RNG stream. Caller
+  mode records the starting RNG kind and state; if none exists it initializes
+  one. A serial run replays from the recorded state. The RNG regression
+  checks initialization and replay even when the caller began without a state.
+* Reject named weights that cannot be checked against row names or whose
+  order differs from the input. `pmf_constrained()`, `pmf_share_range()` and
+  `pmf_bootstrap()` require identical, unique, non-missing record names in
+  fit order. `pmf_map()` checks fit record names before matching coordinates.
+* Add `pmf_map()` for factor contributions and each factor's modelled share
+  of an element, using the PCA map layout. The installed
+  `pmf_basemetal_workflow.R` runs inputs, declustering, tuning, fitting,
+  cell bootstrap, constraints and maps. It chooses three factors for its
+  simulated data, retains the stated real-data default and checks that the
+  retained element count supports it. Unrounded objects, inputs, record IDs,
+  weights, settings and input fingerprints are saved in `workflow_objects.rds`.
+  The installed guard accepts final 1.3.1 while checking required PMF exports,
+  so an earlier package with the same version label cannot silently pass.
+
+## Declustering alternatives
+
+* Add `voronoi_weights()` for polygonal declustering by medium (requires `sf`).
+  Tiles are trimmed to a radius and an optional study boundary; records at
+  one location share their tile. Records outside the boundary are excluded.
+* Add `declustering_method_sensitivity()` to compare square cells with tiles
+  at matched equal-area scales. It reports censored-lognormal geometric means,
+  empirical percentile bounds, tiles/grid ratios and ranges over weightings,
+  with a plot method. A supplied boundary excludes outside records from every
+  method; `outside_boundary` records them. Both functions reject geographic
+  longitude/latitude boundaries where projected geometry is required.
+
+## Anomaly reports
+
+* `anomaly_report()` handles elements without anomalies and empty site tables
+  with zero-row outputs instead of stopping a multi-element report. Quiet
+  maps omit unused anomaly layers and scales, avoiding ggplot2 4 warnings.
+* Batch offsets use within-cell median contrasts only where a batch and
+  other known batches each have at least three samples. Those contrasts are
+  summarized across cells. Without shared support the offset is unassessed,
+  with `batch_offset_cells = 0`, rather than confounded with sampled location.
+  Blank batch IDs are missing; an unknown batch gets no other-batch support.
+  General neighbour agreement is reported separately.
+* The possible-batch-artefact rule requires a nearby other-batch sample.
+  Permutation p-values use `(1 + b) / (1 + n_perm)`. Commodity matching uses
+  the element symbol as a whole word and warns if no site matches. Residuals
+  are aligned by `record_id`; AUCs use one common set reported as `auc_records`.
+  Settings retain permutation parameters, geology/site counts, source
+  attributes, the batch-offset rule and package version.
+* HTML, print output and maps describe clr-relative reconstruction ratios.
+  They name the fitted PCA method, call a zero-component reconstruction the
+  compositional centre, and keep the batch/location limitation beside the
+  permutation table. `min_unit_samples` must be a whole number of at least
+  one; `n_perm` is validated.
+
+## Repository input and workflow safety
+
+* Pin direct GitHub Actions to reviewed full upstream commits and retain
+  read-only workflow permissions. Disable persisted checkout credentials,
+  restrict dependency credentials to setup, and bound check duration.
+* Record observed validation environments and partial dependency inventories.
+  Credential-scan metadata and verify exact upload membership and hashes;
+  these records do not establish a fully reproducible build environment.
+* Validate the existing HF map example's input manifest and reviewed serialized
+  roles before reading captured verified bytes. Unreviewed or changed bundles
+  fail validation. The standalone REE plot command now requires an explicit
+  input file instead of a developer-specific fallback path.
+
+## Documentation, provenance and compatibility
+
+* Rewrite help and comments in plain language and add runnable PCA/cell-map
+  examples. Clarify that `robust_corr_vs_Ag()` and `robust_cor_table()` use
+  ordinary Spearman coefficients with bootstrap intervals, and that
+  `run_pca_robust()` is ordinary PCA on log10 values.
+* Add citations for Huber (1964), EPA PMF 5.0, Aitchison (1986), `robustbase`,
+  `survival` (Therneau) and Kish (1965) where those methods are used.
+  `citation("geoCensor")` includes both the package and the USGS data release
+  (Granitto et al. 2026, <https://doi.org/10.5066/P1FXE9GK>).
+* The README explains the independent implementation, data credit, AI-assisted
+  development and author responsibility. Installation uses the supplied
+  source archive; restart R after installation to clear cached help from an
+  earlier build. Separate real-data bundles are not installed with the package.
+* Help-text tests also read source `man/` files under `testthat::test_local()`.
+  Statistical selection rules and scientific limitations remain explicit;
+  software checks do not establish representative sampling, physical source
+  identities or calibrated spatial confidence intervals.
+
+# geoCensor 1.3.0 development history (included in 1.3.1)
+
+* Use a separate Parquet fixture for the S3 column-collision test so that it
+  also runs on Windows while Arrow retains the original file's memory map.
+* Address the independent release review: use portable left-censor encoding
+  for positive-support survival fits, retain unassessed reasons when density
+  makes an enrichment threshold unattainable, and expose tied dominant projects
+  under the single-project convention. Stabilize empirical quantile boundaries
+  and select a compatible ggplot2 border API. Record dependency/session evidence
+  and source-snapshot fingerprints with the separate data example.
+* Add `censored_band_bounds()` and `censored_quantile_bounds()` for empirical
+  concentration summaries with censor-allocation bounds. Preserve unavailable
+  results and method flags; neither nondetect substitution nor a distribution
+  fit is used.
+* Add explicit-origin `spatial_cell_weights()`, ordinary-rank
+  `weighted_rank_correlation()` and `spatial_rank_correlations()`. Keep the
+  existing extent-anchored weighting behavior unchanged. Rank workflows record
+  pair exclusions, source-label support and random-origin whole-cell draws;
+  their pointwise bootstrap intervals remain exploratory and uncalibrated.
+* Install synthetic S2/S3 examples, an optional Au/SZ target and a batch entry
+  point with provenance and overwrite protection. Reference-weight checks
+  explicitly pass, fail or report that no reference was supplied.
+* Add generic input schemas and provenance handling for user-supplied
+  reviewed element cohorts. Preserve original source/qualifier/unit fields and
+  analytical-role decisions. The public release supplies synthetic demonstrations,
+  not manuscript cohorts, numerical reference results or recorded manuscript
+  draws. The Au extension retains the supplied parent frame.
+* Extend `declustering_sensitivity()` and `analyze_elements()` with configurable
+  review reasons for detection-weight loss, concentrated detections, reporting
+  limits and separate baseline/scale sensitivity. Preserve legacy estimates,
+  weights and count/method statuses. Missing context is explicitly unassessed;
+  these descriptive flags do not certify reliability or remove observations.
+  Add an installed synthetic `review_declustering.R` example.
+
 # geoCensor 1.2.0
 
 ## Installed workflows and worked examples

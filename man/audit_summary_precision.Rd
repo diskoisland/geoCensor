@@ -2,7 +2,7 @@
 % Please edit documentation in R/audit_summary_precision.R
 \name{audit_summary_precision}
 \alias{audit_summary_precision}
-\title{Audit source-summary precision without replacing reported values}
+\title{Compare reported values with the first entry of the USGS summary}
 \usage{
 audit_summary_precision(
   df,
@@ -13,53 +13,77 @@ audit_summary_precision(
 )
 }
 \arguments{
-\item{df}{A data frame containing reported chemistry.}
+\item{df}{Data frame of reported chemistry.}
 
-\item{value_col}{Name of the reported value column; it must exist.}
+\item{value_col}{Reported-value column. Default \code{"qvalue"}. Must exist.}
 
-\item{method_col}{Name of the method-code column. Missing codes are reported.}
+\item{method_col}{Method-code column. Default \code{"amethod"}. Missing codes are
+reported, not filled in.}
 
-\item{summary_col}{Name of the semicolon-separated value/method summary column.}
+\item{summary_col}{Summary column, entries separated by semicolons, each
+written as \verb{value,method}. Default \code{"summary"}.}
 
-\item{qualifier_col}{Optional qualifier column name; absent columns are treated
-as unspecified qualifiers by \code{\link[=parse_usgs_q]{parse_usgs_q()}}.}
+\item{qualifier_col}{Qualifier column. Default \code{"qualifier"}. If absent,
+qualifiers are treated as missing by \code{\link[=parse_usgs_q]{parse_usgs_q()}}.}
 }
 \value{
-The input as a tibble with eight audit columns:
-\code{summary_first_value_raw}, \code{summary_first_method_raw},
-\code{summary_method_matches}, \code{summary_reported_coding_status},
-\code{summary_entry_coding_status}, \code{summary_qvalue_candidate},
-\code{summary_numeric_delta} and \code{summary_precision_status}.
+\code{df} as a tibble with eight columns added:
+\itemize{
+\item \code{summary_first_value_raw}, \code{summary_first_method_raw}: the first entry's
+value and method, as text.
+\item \code{summary_method_matches}: whether the methods agree (\code{NA} if either is
+unknown).
+\item \code{summary_reported_coding_status}, \code{summary_entry_coding_status}: the
+\code{\link[=parse_usgs_q]{parse_usgs_q()}} status of the reported value and of the summary value.
+\item \code{summary_qvalue_candidate}: the summary value, where a comparison was
+possible.
+\item \code{summary_numeric_delta}: summary minus reported (see Details).
+\item \code{summary_precision_status}: the outcome (see Details).
+}
+
+These column names must not already exist in \code{df}.
 }
 \description{
-Compare a reported value with the first value/method entry in its USGS-style
-summary. Source-value candidates require explicit matching method codes and
-compatible usable censoring encodings. No input value or row is changed.
+USGS exports give each result a reported value and, in a \code{summary} field,
+the original analyses behind it, best-ranked first. This compares the
+reported value with that first entry, so rounding, disagreements and lost
+upper-limit codes show up. Nothing in the input is changed.
 }
 \details{
-Only the first summary entry is inspected; it must contain one numeric value
-and one method separated by a comma. Method matching ignores case and surrounding
-whitespace. Blank, missing and literal \code{UNKNOWN} method labels do not establish
-method association, even if repeated in both fields. Missing method information
-is never filled from the summary.
+Only the first summary entry is used, and it must hold exactly one value and
+one method separated by a comma. Methods are compared ignoring case and
+spaces. A missing, blank or \code{UNKNOWN} method never counts as a match, even
+if both fields say the same thing.
 
-A candidate is review evidence, not an automatically recovered measurement or
-cleared model input. \code{different_reported_value} and \code{different_reported_limit}
-expose source discrepancies without selecting either representation. An explicit
-upper-censoring suffix that rounds to the reported value receives
-\code{summary_upper_limit_evidence}. Other censoring-class conflicts expose no
-candidate. Unknown qualifiers and nonpositive uncensored reported values remain
-unusable according to \code{\link[=parse_usgs_q]{parse_usgs_q()}}.
+\code{summary_precision_status}, checked in this order:
+\itemize{
+\item \code{not_available_summary}: no summary.
+\item \code{unparsed_summary}: the first entry isn't a single \verb{value,method} pair.
+\item \code{method_information_missing}: either method is missing or \code{UNKNOWN}.
+\item \code{method_mismatch}: the methods differ.
+\item \code{reported_coding_needs_review}: the reported value isn't usable.
+\item \code{summary_coding_needs_review}: the summary value isn't usable.
+\item \code{summary_upper_limit_evidence}: the summary value carries the \code{.1111}
+upper-limit code and rounds (to two decimals) to the reported value, and
+the reported value is neither a nondetect nor already that same upper
+limit. This is the case
+\code{\link[=build_element]{build_element()}} uses to recover lost upper limits.
+\item \code{censoring_encoding_difference}: the two disagree about censoring in some
+other way.
+\item \code{same_reported_value}: the two match exactly.
+\item \code{different_reported_limit}, \code{different_reported_value}: both are censored
+the same way (or both exact) but the limit or value differs. Neither is
+chosen over the other.
+}
 
-\code{summary_numeric_delta} is the summary concentration or censoring limit minus
-its reported counterpart, in unchanged input units. For upper-limit evidence
-on an otherwise unqualified reported value, the numeric reported value is used
-as the counterpart. The candidate retains the summary's encoded numeric value,
-including a negative lower-limit code or explicit upper suffix.
+\code{summary_numeric_delta} is the summary concentration or limit minus the
+reported one, in the input units. For upper-limit evidence on an unqualified
+reported value, the reported number itself is the comparison.
+\code{summary_qvalue_candidate} keeps the summary's coded number as written,
+including a negative nondetect code or the upper-limit suffix.
 
-This audit does not establish analytical accuracy, measurement precision,
-specimen/site identity, digest recovery, sampling independence or confidence
-coverage. It does not alter existing parser or estimator behavior. Derived
-audit columns must not already exist in the input. Spatial limits remain
-experimental.
+A candidate is something to review, not a corrected value. This audit says
+nothing about accuracy, precision, sample or site identity, digestion
+recovery, independence or confidence-interval coverage, and it doesn't
+change how values are parsed or estimated elsewhere.
 }

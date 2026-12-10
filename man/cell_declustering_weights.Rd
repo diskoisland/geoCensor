@@ -2,39 +2,54 @@
 % Please edit documentation in R/declustering.R
 \name{cell_declustering_weights}
 \alias{cell_declustering_weights}
-\title{Calculate two-dimensional cell-declustering weights}
+\title{Cell-declustering weights for one sampling domain}
 \usage{
 cell_declustering_weights(df, x_col, y_col, cell_size, n_offsets = 10)
 }
 \arguments{
-\item{df}{Data frame of observations from one spatial domain.}
+\item{df}{Data frame of records from one spatial domain.}
 
-\item{x_col, y_col}{Names of numeric projected coordinate columns. Longitude
-and latitude in degrees must be projected before use.}
+\item{x_col, y_col}{Names of the projected coordinate columns. Longitude and
+latitude in degrees must be projected first.}
 
-\item{cell_size}{Positive square-cell width in the coordinate units.}
+\item{cell_size}{Cell width, in the same units as the coordinates.}
 
-\item{n_offsets}{Number of equally spaced origins per axis. The default
-uses 100 origins (10 by 10); no random numbers are generated.}
+\item{n_offsets}{Number of grid origins along each axis, evenly spaced across
+one cell width. The default of 10 gives 100 origins. No random numbers are
+used, so the weights are exactly reproducible.}
 }
 \value{
-Numeric weights aligned with input rows, summing to one when valid
-coordinates exist. Nonfinite coordinates receive zero weight. If none
-exist, all weights are zero.
+Numeric weights in the same order as the rows of \code{df}, summing to
+one. Records with missing or non-finite coordinates get zero weight; if no
+record has usable coordinates, every weight is zero.
 }
 \description{
-Each occupied square cell receives equal total weight, shared among its
-observations. Weights are averaged over a deterministic lattice of grid
-origins to reduce dependence on grid placement.
+Gives every occupied grid cell the same total weight and shares that weight
+equally among the records inside it, so densely sampled areas count no more
+than sparsely sampled ones. The weights are averaged over a regular lattice
+of grid origins so they don't depend on where the grid happens to start.
 }
 \details{
-Apply separately within a scientifically defined domain and sampling medium.
-Coordinates must use an appropriate projected coordinate system; this
-function cannot infer or verify the coordinate reference system from numbers.
-Repeated locations share influence; observations are not averaged or deleted.
-Weights describe the occupied cells and do not represent unsampled terrain.
-Cell size should be assessed against sampling spacing and geology rather
-than automatically selected to minimize the resulting concentration estimate.
+Run this separately for each sampling medium and each scientifically
+meaningful domain.
+
+The function can't tell what coordinate system the numbers are in, so make
+sure they come from a suitable projection (for example equal-area, in
+metres).
+
+The grid starts at the smallest x and y in the data, so shifting every
+coordinate by the same amount leaves the weights unchanged.
+\code{\link[=spatial_cell_weights]{spatial_cell_weights()}} uses a fixed grid instead.
+
+Records at the same location share that location's influence. Nothing is
+averaged together or removed.
+
+The weights describe the cells that contain samples. They say nothing about
+unsampled ground.
+
+Choose the cell size from the sampling spacing and the geology, not to
+minimise (or maximise) the resulting concentration estimate.
+\code{\link[=declustering_sensitivity]{declustering_sensitivity()}} shows how results change across cell sizes.
 }
 \references{
 Deutsch, C. V. (2015). Cell Declustering Parameter Selection.

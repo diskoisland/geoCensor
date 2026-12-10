@@ -2,37 +2,66 @@
 % Please edit documentation in R/build_ag_from_chem.r
 \name{build_ag_from_chem}
 \alias{build_ag_from_chem}
-\title{Build Ag (or other element) censoring fields from a chemistry data frame}
+\title{Censoring fields for one element from a chemistry table}
 \usage{
 build_ag_from_chem(chem_df, element = "Ag", to_ugkg = TRUE)
 }
 \arguments{
-\item{chem_df}{Data frame with at least columns: lab_id, species, qvalue, and
-unit. A qualifier column is optional and treated as missing when absent.}
+\item{chem_df}{Chemistry table with at least \code{lab_id}, \code{species}, \code{qvalue}
+and \code{unit}. A \code{qualifier} column is optional; without one, every
+qualifier is treated as missing.}
 
-\item{element}{Element symbol to filter (e.g. "Ag").}
+\item{element}{Element symbol to keep, for example \code{"Ag"}.}
 
-\item{to_ugkg}{Logical; if TRUE, convert ppm (mg/kg) → µg/kg.}
+\item{to_ugkg}{If \code{TRUE} (the default), convert values and limits to ug/kg.
+Supported units are ppm, mg/kg, ppb, ug/kg (including the micro-sign
+spellings), pct, percent and \%. Any other unit is marked
+\code{unsupported_unit}.}
 }
 \value{
-A data frame retaining each input row for that element, including
-detected_val, left_cen, left_limit, right_cen, right_limit, value_unit.
-\code{validation_status} identifies unusable values and unsupported units.
-Supported mass-fraction units are ppm, mg/kg, ppb, ug/kg (including micro
-symbols), pct, and percent. Duplicate sample rows are retained.
-If \code{summary} contains an explicit upper-censoring suffix in its first
-(best-ranked) analysis, that value rounds to the reported qvalue, and a known
-method matches with compatible usable coding, its censoring is recovered.
-Missing/UNKNOWN methods, mismatches, malformed entries and coding conflicts
-block recovery. The original qvalue/qualifier are then parsed as reported.
-\code{summary_recovery_status} records recovery, unnecessary recovery, no upper
-evidence, or a specific blocking reason; it does not certify measurement QA.
-\code{qvalue_raw} retains the original value;
-\code{censoring_source} records whether the limit came from summary or qvalue.
-\code{\link[=flag_analytical_methods]{flag_analytical_methods()}} adds separate method-review fields. Method
-concerns do not change \code{validation_status}, censoring fields or values;
-semiquantitative reporting-class bounds are not inferred.
+The element's rows, all kept (including repeats and unusable rows),
+with \code{detected_val}, \code{left_cen}, \code{left_limit}, \code{right_cen}, \code{right_limit},
+\code{value_unit} and \code{validation_status} added, plus:
+\itemize{
+\item \code{qvalue_raw}: the reported value exactly as given.
+\item \code{censoring_source}: whether the censoring came from \code{qvalue} or was
+recovered from \code{summary} (see Details).
+\item \code{summary_recovery_status}: the outcome of that recovery check.
+\item The method-review columns from \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. These never
+change values, censoring or \code{validation_status}.
+}
 }
 \description{
-Build Ag (or other element) censoring fields from a chemistry data frame
+Picks out one element (silver by default) from a long chemistry table,
+turns each reported value into censoring fields with \code{\link[=parse_usgs_q]{parse_usgs_q()}},
+converts units, and adds the analytical-method review from
+\code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. \code{\link[=build_element]{build_element()}} is the same function under a
+general name.
+}
+\details{
+Some USGS best-value exports round \code{qvalue} to two decimal places, which can
+wipe out the \code{.1111} code that marks an upper limit. The \code{summary} column
+lists the original analyses, best-ranked first. When that first entry
+carries the upper-limit code, the upper limit is recovered from it, but only
+if all of these hold:
+\itemize{
+\item its value rounds to the reported \code{qvalue};
+\item the analytical method is known and matches;
+\item the two codings don't conflict.
+}
+
+Otherwise \code{qvalue} and \code{qualifier} are used exactly as reported.
+\code{summary_recovery_status} is one of:
+\itemize{
+\item \code{recovered_summary_upper_limit}: the limit was recovered.
+\item \code{original_upper_limit_retained}: \code{qvalue} already carried it.
+\item \code{no_upper_limit_evidence}: the summary has no upper-limit code.
+\item \code{no_summary}: there is no summary to check.
+\item a \code{blocked_} reason (value or limit disagreement, censoring conflict,
+method mismatch or missing method, a coding that needs review, or a
+malformed summary).
+}
+
+None of this certifies measurement quality. Semi-quantitative reporting
+classes are not turned into bounds.
 }

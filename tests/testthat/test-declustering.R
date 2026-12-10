@@ -55,7 +55,7 @@ test_that("weighted likelihood preserves both censoring directions", {
   fit <- fit_cen_lognorm(x, weight_col = "w")
   expect_equal(fit$n_left, 1)
   expect_equal(fit$n_right, 1)
-  lower <- ifelse(x$left_cen, 0, ifelse(x$right_cen, x$right_limit, x$detected_val))
+  lower <- ifelse(x$left_cen, NA_real_, ifelse(x$right_cen, x$right_limit, x$detected_val))
   upper <- ifelse(x$left_cen, x$left_limit, ifelse(x$right_cen, Inf, x$detected_val))
   reference <- survival::survreg(survival::Surv(lower, upper, type = "interval2") ~ 1,
                                 weights = x$w * nrow(x), dist = "lognormal")

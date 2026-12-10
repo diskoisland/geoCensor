@@ -2,44 +2,57 @@
 % Please edit documentation in R/flag_analytical_methods.R
 \name{flag_analytical_methods}
 \alias{flag_analytical_methods}
-\title{Flag analytical methods requiring measurement review}
+\title{Flag analytical methods that need a closer look}
 \usage{
 flag_analytical_methods(df, method_col = "amethod")
 }
 \arguments{
-\item{df}{A data frame of reported observations.}
+\item{df}{Data frame of reported results.}
 
-\item{method_col}{Method-code column. If absent, missing method information
-is reported rather than inferred from another field.}
+\item{method_col}{Column holding the method code. Default \code{"amethod"}. If the
+column isn't there, every method is reported as not supplied; it is never
+guessed from another field.}
 }
 \value{
-The input as a tibble with \code{method_review_status},
-\code{review_semiquantitative} and \code{method_review_source}. Existing columns with
-those derived names are recalculated. Original method labels are preserved.
-The logical review flag is TRUE for documented semiquantitative codes and
-NA otherwise; NA does not mean that the method is quantitative.
+\code{df} as a tibble with three columns added (or recalculated if they
+already exist):
+\itemize{
+\item \code{method_review_status}: see Details.
+\item \code{review_semiquantitative}: \code{TRUE} for a known semi-quantitative code,
+\code{NA} otherwise. \code{NA} doesn't mean the method is quantitative.
+\item \code{method_review_source}: link to the USGS documentation for flagged
+codes, \code{NA} otherwise.
+}
+
+The original method labels are kept as they are.
 }
 \description{
-Annotate reported observations without changing values, censoring fields,
-validation status or row counts. This is a limited USGS method-code review,
-not a certification of quantitative precision or statistical validity.
+Labels each record by its USGS analytical-method code, so records measured
+with semi-quantitative methods can be spotted. Values, censoring,
+\code{validation_status} and row counts are not changed. This is a narrow check
+of method codes, not a judgement of measurement precision.
 }
 \details{
-Currently recognizes USGS \code{ES_SQ} and \code{ES_H2O_P} as semiquantitative methods.
-Matching ignores letter case and surrounding whitespace. Missing/blank codes
-receive \code{method_not_supplied}, the literal code \code{UNKNOWN} receives
-\code{method_unspecified}, and other codes receive \code{method_not_reviewed}.
-Recognized codes receive \code{review_semiquantitative} with a documentation URL.
-The not-reviewed status is no decision from this limited rule, not a finding
-that another analytical method is faulty.
+Codes are compared ignoring case and surrounding spaces.
+\code{method_review_status} is one of:
+\itemize{
+\item \code{review_semiquantitative}: \code{ES_SQ} or \code{ES_H2O_P}, the USGS
+semi-quantitative emission-spectrography methods.
+\item \code{method_not_supplied}: the code is missing or blank.
+\item \code{method_unspecified}: the code is literally \code{UNKNOWN}.
+\item \code{method_not_reviewed}: any other code. This means only that this check
+has no rule for it, not that anything is wrong with the method.
+}
 
-A method family does not establish a unique reporting-class table or a
-record-specific detection-limit design. No numeric class bounds, laboratory,
-reporting era or missing method are invented. Unqualified values under these
-methods need not represent exact continuous measurements; uncensored counts
-elsewhere describe the input coding, not measurement precision. Estimates
-are not filtered or changed, and clearing count-review flags does not resolve
-method concerns. Spatial confidence limits remain experimental.
+A semi-quantitative method doesn't come with a single table of reporting
+classes or record-level detection limits, so no numeric class bounds,
+laboratory, reporting era or missing method is invented. Unqualified values
+from these methods may not be exact continuous measurements; elsewhere in
+the package, "exact" counts describe how values were coded, not how precise
+they are.
+
+Nothing is filtered or changed. Passing the count-based checks of
+\code{\link[=flag_estimate_information]{flag_estimate_information()}} doesn't resolve a method concern.
 }
 \references{
 USGS Data Series 759, analytical-method code definitions:

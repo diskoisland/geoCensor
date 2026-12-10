@@ -2,20 +2,23 @@
 % Please edit documentation in R/mle_by_state.r
 \name{mle_by_state}
 \alias{mle_by_state}
-\title{Fit state-level lognormal MLE geomeans (censoring aware)}
+\title{Censored lognormal geometric mean for each state}
 \usage{
 mle_by_state(ag_main, country_codes = c("US", "USA", "UNITED STATES", "U.S."))
 }
 \arguments{
-\item{ag_main}{Data frame with state, country and censoring columns
-(detected_val, left_cen, left_limit, right_cen, right_limit).}
+\item{ag_main}{Records with \code{state}, \code{country} and the censoring columns
+(\code{detected_val}, \code{left_cen}, \code{left_limit}, \code{right_cen}, \code{right_limit}).}
 
-\item{country_codes}{Acceptable country values (upper-case).}
+\item{country_codes}{Country values counted as the United States
+(compared in upper case). Records with no country are kept; records with
+no state are dropped.}
 }
 \value{
-Tibble with one row per state: geomean, CI, counts and state-specific
-analytical-method review counts/status from \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}.
+One row per state, sorted from highest to lowest geometric mean,
+with the columns returned by \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}: geometric mean,
+confidence limits, counts and the state's analytical-method review.
 }
 \description{
-Fit state-level lognormal MLE geomeans (censoring aware)
+Runs \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} separately for each state, unweighted.
 }

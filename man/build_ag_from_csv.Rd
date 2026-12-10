@@ -2,26 +2,26 @@
 % Please edit documentation in R/build_ag_from_csv.r
 \name{build_ag_from_csv}
 \alias{build_ag_from_csv}
-\title{Convenience wrapper: read a chemistry CSV and build element censoring fields}
+\title{Read a chemistry CSV and build censoring fields for one element}
 \usage{
 build_ag_from_csv(chem_csv, element = "Ag", to_ugkg = TRUE)
 }
 \arguments{
 \item{chem_csv}{Path to a chemistry CSV.}
 
-\item{element}{Element symbol to filter (default "Ag").}
+\item{element}{Element symbol to keep. Default \code{"Ag"}.}
 
-\item{to_ugkg}{Logical; if TRUE, convert supported units to ug/kg.}
+\item{to_ugkg}{If \code{TRUE}, convert supported units to ug/kg.}
 }
 \value{
-A data frame retaining rows for the requested element, including
-invalid rows with validation_status. Duplicate results are not collapsed.
+The element's rows, including unusable ones (see
+\code{validation_status}). Repeated results are not merged.
 }
 \description{
-Convenience wrapper: read a chemistry CSV and build element censoring fields
+A shortcut for \code{\link[=read_usgs_chemistry]{read_usgs_chemistry()}} followed by \code{\link[=build_ag_from_chem]{build_ag_from_chem()}}.
 }
 \details{
-All chemistry columns are read as text by \code{\link[=read_usgs_chemistry]{read_usgs_chemistry()}},
-preserving sparse qualifiers, encoded limits and identifier formatting.
-Malformed CSV structure stops before chemistry parsing.
+Every column is read as text, so rare qualifiers, coded limits and
+identifier formatting survive. A malformed CSV stops before any chemistry
+is parsed.
 }

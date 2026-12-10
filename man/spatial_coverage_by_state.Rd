@@ -2,7 +2,7 @@
 % Please edit documentation in R/spatial_coverage.r
 \name{spatial_coverage_by_state}
 \alias{spatial_coverage_by_state}
-\title{Summarise spatial coverage by state}
+\title{How widely each state's samples are spread}
 \usage{
 spatial_coverage_by_state(
   df,
@@ -15,29 +15,28 @@ spatial_coverage_by_state(
 \arguments{
 \item{df}{Data frame with state and coordinate columns.}
 
-\item{state_col}{Name of the state column. Defaults to \code{"state"}.}
+\item{state_col}{State column. Default \code{"state"}.}
 
-\item{lat_col}{Name of the latitude column. Defaults to \code{"lat_wgs84"}.}
+\item{lat_col}{Latitude column. Default \code{"lat_wgs84"}.}
 
-\item{lon_col}{Name of the longitude column. Defaults to \code{"long_wgs84"}.}
+\item{lon_col}{Longitude column. Default \code{"long_wgs84"}.}
 
-\item{grid_deg}{Grid-cell size in decimal degrees. Defaults to \code{0.5}.}
+\item{grid_deg}{Grid-cell size in decimal degrees. Default 0.5.}
 }
 \value{
-A tibble with one row per state and columns for valid coordinate
-count, occupied grid-cell count, average samples per occupied cell, latitude
-and longitude ranges, and bounding-box area in square degrees.
+A tibble with one row per state: records with valid coordinates,
+occupied grid cells, average records per occupied cell, latitude and
+longitude ranges, and bounding-box area in square degrees.
 }
 \description{
-Counts valid coordinate records and occupied latitude/longitude grid cells by
-state. This is a lightweight diagnostic for whether a state-level estimate is
-supported by broad spatial coverage or by many samples clustered in fewer
-places.
+A quick check on whether a state-level estimate rests on samples spread
+across the state or on many samples bunched in a few places. Counts records
+with valid coordinates and the latitude/longitude grid cells they occupy.
 }
 \details{
-\code{spatial_coverage_by_state()} is a screening metric, not an area-weighted
-sampling-design estimator. Larger \code{occupied_grid_cells} and lower
-\code{samples_per_grid_cell} generally indicate broader spatial spread for a given
-sample count. The \code{bbox_area_deg2} column is useful for spotting very narrow
-spatial footprints, but it should not be interpreted as land area.
+This is a screening number, not an area-weighted sampling design. For the
+same number of records, more occupied cells and fewer records per cell mean
+a wider spread. \code{bbox_area_deg2} helps spot very narrow footprints but is not
+a land area. For projected, origin-averaged cells, use
+\code{\link[=spatial_cell_weights]{spatial_cell_weights()}} or \code{\link[=declustering_sensitivity]{declustering_sensitivity()}}.
 }

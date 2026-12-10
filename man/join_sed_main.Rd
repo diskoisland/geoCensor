@@ -2,7 +2,7 @@
 % Please edit documentation in R/join_spatial.r
 \name{join_sed_main}
 \alias{join_sed_main}
-\title{Alias for joining sediments (identical behavior)}
+\title{Attach sample metadata to sediment chemistry records}
 \usage{
 join_sed_main(
   elem_df,
@@ -12,15 +12,17 @@ join_sed_main(
 )
 }
 \arguments{
-\item{elem_df}{Data frame with at least lab_id.}
+\item{elem_df}{Chemistry records with a \code{lab_id} column.}
 
-\item{main_df}{Output of \code{read_clean_main()}.}
+\item{main_df}{Sample metadata, from \code{\link[=read_clean_main]{read_clean_main()}}.}
 
-\item{extra_cols}{Character vector of extra metadata cols to keep.}
+\item{extra_cols}{Metadata columns to bring across. Columns that aren't in
+\code{main_df} are skipped.}
 }
 \value{
-Joined data frame.
+The chemistry records with the metadata columns added and a
+\code{join_audit} attribute.
 }
 \description{
-Alias for joining sediments (identical behavior)
+Identical to \code{\link[=join_soil_main]{join_soil_main()}}.
 }

@@ -2,42 +2,44 @@
 % Please edit documentation in R/Soil_sed_summary.r
 \name{fit_lognorm_with_quants}
 \alias{fit_lognorm_with_quants}
-\title{Censoring-aware lognormal MLE with fitted quantiles}
+\title{Censored lognormal fit with fitted percentiles}
 \usage{
 fit_lognorm_with_quants(df, probs = c(0.1, 0.5, 0.9, 0.95, 0.99))
 }
 \arguments{
-\item{df}{Data frame with censoring fields: \code{detected_val}, \code{left_cen},
-\code{left_limit}, \code{right_cen}, \code{right_limit}.}
+\item{df}{Data with \code{detected_val}, \code{left_cen}, \code{left_limit}, \code{right_cen}
+and \code{right_limit}, in ug/kg.}
 
-\item{probs}{Unique numeric probabilities between zero and one (inclusive).
-Defaults to \code{c(0.1, 0.5, 0.9, 0.95, 0.99)}. Probability 0.5 is reported as
-\code{median}; other probabilities add \code{p}-prefixed percentage columns.}
+\item{probs}{Percentiles to report, as unique probabilities from 0 to 1.
+Default \code{c(0.1, 0.5, 0.9, 0.95, 0.99)}. Probability 0.5 is the \code{median}
+column; the others are named \code{p10}, \code{p90} and so on.}
 }
 \value{
-A one-row tibble with \code{method}, sample counts, \code{meanlog} (log ug/kg),
-\code{sdlog}, \code{geomean}, \code{ci_low}, \code{ci_high}, \code{median} and requested quantiles.
-Concentration summaries are in mg/kg. The median is always included.
-Method is \code{MLE} on success, \code{insufficient_data} for insufficient usable
-data, or \code{failed_fit} for a numerical failure. Unavailable fitted values
-remain NA, including every requested quantile.
-Analytical-method review counts and status are appended after the existing
-summary/quantile columns; see \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} and \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
+A one-row tibble with:
+\itemize{
+\item \code{method}: \code{"MLE"} on success, \code{"insufficient_data"} or \code{"failed_fit"}.
+\item Record counts.
+\item \code{meanlog} (log of ug/kg) and \code{sdlog}.
+\item \code{geomean}, \code{ci_low}, \code{ci_high}, \code{median} and the requested percentiles,
+in mg/kg. The median is always included. All are \code{NA} when the fit
+isn't available.
+\item The analytical-method review columns, last; see \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} and
+\code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
+}
 }
 \description{
-Fits an interval-censored lognormal and reports geometric means, model-based
-confidence limits and fitted concentration quantiles in mg/kg. Input
-concentrations and limits must be in ug/kg.
+Fits the same censored lognormal as \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}} and also reports the
+fitted distribution's parameters and percentiles. Inputs are in ug/kg;
+concentrations in the output are in mg/kg.
 }
 \details{
-Uses the same interval validation and numerical fit guards as
-\code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}. Fits require at least six usable records and two exact
-detections, without requiring any left-censored records. Invalid limits
-remain excluded; conflicting flags raise an error. Warnings, fitting errors
-and invalid parameter estimates suppress all fitted values. Count minima
-are computational guards, not evidence of reliable inference.
+Records are checked and the fit is guarded exactly as in
+\code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}. A fit needs at least six usable records, including two
+exact values; nondetects are not required. Unusable limits are left out and
+conflicting flags are errors. If the fit errors, warns or gives invalid
+parameters, no fitted values are reported. The minimum counts keep the
+arithmetic stable; they don't make the estimate reliable.
 
-Confidence limits assume an independent-observation lognormal model; they
-do not account for spatial dependence or preferential sampling. Spatial
-confidence limits remain experimental.
+Confidence limits assume independent samples from a lognormal distribution.
+They don't account for spatial dependence or preferential sampling.
 }

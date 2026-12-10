@@ -2,7 +2,7 @@
 % Please edit documentation in R/censored_cdf_bounds.R
 \name{plot_censored_cdf_bounds}
 \alias{plot_censored_cdf_bounds}
-\title{Plot empirical CDF bounds from censored observations}
+\title{Plot the cumulative-share bounds from censored data}
 \usage{
 plot_censored_cdf_bounds(
   bounds,
@@ -11,27 +11,30 @@ plot_censored_cdf_bounds(
 )
 }
 \arguments{
-\item{bounds}{Result from \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}.}
+\item{bounds}{Result of \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}.}
 
-\item{unit_label}{Concentration unit label.}
+\item{unit_label}{Concentration unit for the axis label. Default \code{"ug/kg"}.}
 
-\item{title}{Plot title; use this to identify the sampling medium/domain.}
+\item{title}{Plot title; use it to name the medium and domain.}
 }
 \value{
-A ggplot object. No confidence band is calculated.
+A ggplot object. No confidence band is drawn.
 }
 \description{
-Shows possible empirical cumulative fractions at the evaluated thresholds.
-Vertical ranges represent unresolved censoring, without imputing values,
-fitting a distribution or interpolating between thresholds.
+Draws the result of \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}: at each threshold, a vertical
+range from the smallest to the largest possible share of records at or
+below it. The range is the uncertainty left by censoring. Nothing is
+imputed, fitted or interpolated between thresholds.
 }
 \details{
-This plot describes the supplied records and weights. A narrow censoring
-range does not establish a precise population estimate. Thresholds are
-displayed on a log10 concentration axis. Select enough thresholds to inspect
-the scientifically relevant concentration range; all usable observations
-contribute to every evaluated bound.
-Captions retain analytical-method review counts where available. Older saved
-results without these fields can still be plotted, with method information
-explicitly unavailable rather than reconstructed or cleared.
+The plot describes the records and weights supplied. A narrow range doesn't
+mean the population value is known precisely.
+
+Thresholds are shown on a log10 axis. Choose enough thresholds to cover the
+concentrations you care about; every usable record contributes at every
+threshold.
+
+The caption reports the analytical-method review counts. Results saved by
+older versions lack these counts; the caption then says the method
+information is unavailable rather than guessing.
 }

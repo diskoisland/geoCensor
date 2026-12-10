@@ -1,9 +1,14 @@
-#' Ranked barplot of state-level geomeans (log scale)
+#' Ranked plot of state geometric means
 #'
-#' @param mle_state_df Output of mle_by_state().
-#' @param unit_label Label to show on y-axis.
+#' One point per state with its 95% confidence interval, states ordered by
+#' geometric mean, on a log scale.
+#'
+#' @param mle_state_df Result of [mle_by_state()].
+#' @param unit_label Unit for the axis label. Default `"ug kg^-1"`.
 #' @param title Plot title.
 #'
+#' @return A ggplot object. The axis label always says "Silver", whatever the
+#'   element.
 #' @export
 plot_ranked_bar <- function(mle_state_df,
                             unit_label = "ug kg^-1",
@@ -28,16 +33,21 @@ plot_ranked_bar <- function(mle_state_df,
     ggplot2::theme_minimal(base_size = 11)
 }
 
-#' U.S. choropleth map of state-level geomeans
+#' Map of state geometric means
 #'
-#' @param mle_state_df Output of mle_by_state().
-#' @param unit_label Label for legend.
-#' @param element_label Element label for legend and default title.
-#' @param medium_label Optional medium label for default title (e.g. "soils" or
-#'   "sediments").
-#' @param title Optional plot title. If NULL, a title is built from
-#'   `element_label` and `medium_label`.
+#' Colours each US state by its geometric mean, on a log scale.
 #'
+#' @param mle_state_df Result of [mle_by_state()], with two-letter `state`
+#'   codes.
+#' @param unit_label Unit for the legend. Default `"ug kg^-1"`.
+#' @param element_label Element name for the legend and default title.
+#'   Default `"Ag"`.
+#' @param medium_label Optional medium for the default title, such as
+#'   `"soils"`.
+#' @param title Plot title. `NULL` builds one from `element_label` and
+#'   `medium_label`.
+#'
+#' @return A ggplot object (drawn with the usmap package).
 #' @export
 plot_us_map <- function(mle_state_df,
                         unit_label = "ug kg^-1",
@@ -66,14 +76,22 @@ plot_us_map <- function(mle_state_df,
     ggplot2::theme_minimal()
 }
 
-#' State hotspot map for Ag (or any value) in mg/kg
+#' Map the high values within one state
 #'
-#' @param df Data frame with long_wgs84, lat_wgs84, state, value column.
-#' @param state Two-letter code or full name.
-#' @param value_col Name of column in df with mg/kg values.
-#' @param thr_min Minimum threshold (e.g. 2).
-#' @param title Title for the map.
+#' Plots the samples in one state whose value is at or above a threshold,
+#' coloured on a log scale, inside the state outline.
 #'
+#' @param df Data with `long_wgs84`, `lat_wgs84`, `state` and the value
+#'   column.
+#' @param state Two-letter code or full state name.
+#' @param value_col Column of values in mg/kg. Default `"Ag_mgkg"`.
+#' @param thr_min Plot only samples with values at or above this. Default 2.
+#' @param title Plot title. `NULL` builds one from the state, column and
+#'   threshold.
+#'
+#' @return A ggplot object. It is an error if no sample in the state reaches
+#'   the threshold. The colour legend always says "Ag", whatever
+#'   `value_col` is.
 #' @export
 state_hotspot_map <- function(df,
                               state,
@@ -99,12 +117,17 @@ state_hotspot_map <- function(df,
     title <- paste0(st_code, " ", value_col, " >= ", thr_min, " mg kg^-1")
   }
   
+  # Newer ggplot2 calls the state-outline layer annotation_borders(); older
+  # versions call it borders(). Use whichever this installation has.
+  border_name <- if ("annotation_borders" %in% getNamespaceExports("ggplot2"))
+    "annotation_borders" else "borders"
+  border_layer <- getExportedValue("ggplot2", border_name)
   ggplot2::ggplot(df_state, ggplot2::aes(
     x = .data$long_wgs84,
     y = .data$lat_wgs84,
     color = !!rlang::sym(value_col)
   )) +
-    ggplot2::annotation_borders(
+    border_layer(
       "state",
       regions = tolower(datasets::state.name[match(st_code, datasets::state.abb)]),
       colour = "grey60",

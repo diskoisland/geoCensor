@@ -2,7 +2,7 @@
 % Please edit documentation in R/sampling_support_audit.R
 \name{sampling_support_audit}
 \alias{sampling_support_audit}
-\title{Audit recorded sampling support before pooling geochemical samples}
+\title{Check recorded sampling support before pooling samples}
 \usage{
 sampling_support_audit(
   df,
@@ -15,60 +15,77 @@ sampling_support_audit(
 )
 }
 \arguments{
-\item{df}{One metadata row per sample, or one element's sample table.}
+\item{df}{One metadata row per sample (or one element's sample table).}
 
-\item{group_cols}{Optional analysis-domain columns, such as state.}
+\item{group_cols}{Optional columns defining analysis domains, such as
+\code{"state"}.}
 
-\item{support_cols}{Fields to inspect. NULL selects available columns from
-depth, horizon, mesh_size, primary_class, sample_source, method_collected,
-collection_protocol, and amethod. At least one field must be available.}
+\item{support_cols}{Fields to check. \code{NULL} uses whichever of \code{depth},
+\code{horizon}, \code{mesh_size}, \code{primary_class}, \code{sample_source},
+\code{method_collected}, \code{collection_protocol} and \code{amethod} are present; at
+least one is needed.}
 
-\item{id_col}{Sample identifier column; IDs must be nonblank and unique.}
+\item{id_col}{Sample identifier column. IDs must be non-blank and unique.}
 
-\item{x_col, y_col}{Optional numeric coordinate column names. Both are needed
-for location summaries; finite coordinate pairs are compared exactly.}
+\item{x_col, y_col}{Optional numeric coordinate columns, both or neither.
+Positions are compared exactly, with no rounding.}
 
-\item{include_memberships}{If TRUE, require coordinates and append a
-per-record \code{memberships} table and global \code{coordinate_groups} table.
-Default FALSE preserves the four existing output components.}
+\item{include_memberships}{If \code{TRUE}, also return per-record position
+groups (requires coordinates). Default \code{FALSE}.}
 }
 \value{
-A list with fields (counts and missingness by field/domain),
-combinations (recorded support tuples and counts), locations (optional
-exact-coordinate counts and review flags), and available_fields (names used).
-Optional memberships preserve original columns, row order and raw IDs, adding
-recorded_position_group, n_records_at_position, position_membership_status and
-review_shared_position. Unlocated rows have missing group/count/review fields.
-coordinate_groups reports exact pairs across all analysis domains, support
-differences/gaps and n_analysis_domains. A pooled audit counts as one domain.
+A list with:
+\itemize{
+\item \code{fields}: for each field (and domain), how many records have it, how
+many are missing, and how many distinct values occur.
+\item \code{combinations}: each recorded combination of support values and its
+count.
+\item \code{locations} (with coordinates): records sharing an exact position, per
+domain, with \code{mixed_recorded_support} and \code{has_support_gaps} flags.
+\item \code{available_fields}: the fields checked.
+}
+
+With \code{include_memberships = TRUE}, two more tables:
+\itemize{
+\item \code{memberships}: every input record, in order, with its original columns
+plus \code{recorded_position_group}, \code{n_records_at_position},
+\code{position_membership_status} and \code{review_shared_position}. Records
+without coordinates have these missing. These names must not already be
+columns of \code{df}.
+\item \code{coordinate_groups}: one row per exact position across all domains, with
+the support flags and \code{n_analysis_domains} (a pooled audit counts as one
+domain).
+}
 }
 \description{
-Describes missingness and differences in depth, horizon, size fraction,
-sampling medium, or other supplied support fields. Optional exact-coordinate
-summaries flag co-located records with different recorded support.
+Before pooling samples into one estimate, check whether they were collected
+and prepared the same way. This summarises how complete and how varied the
+recorded support fields are (depth, horizon, size fraction, medium, method
+and so on). With coordinates, it also finds records at exactly the same
+position that have different recorded support.
 }
 \details{
-This is a descriptive audit, not a determination that samples are comparable.
-Blank strings are treated as missing; otherwise recorded labels are retained
-after trimming whitespace. Differences in spelling or units are not reconciled.
-Mixed recorded support means at least one inspected field has more than one
-nonmissing value at a location. Missing fields independently trigger a support
-gap flag; missing information does not establish equivalence.
+This describes the records; it doesn't decide that samples are comparable.
+Support values are trimmed and blanks treated as missing, but spellings and
+units are not reconciled.
 
-Exact coordinate matches may reflect rounded or reused coordinates, not the
-same physical sampling support. This function does not delete samples,
-deduplicate co-located records, infer spatial independence, or assign weights.
-It is not a near-neighbour clustering method. Inspect coordinate quality and
-analytical methods alongside these summaries before defining pooled domains.
+At a shared position, \code{mixed_recorded_support} means some field has more
+than one recorded value, and \code{has_support_gaps} means some field is missing.
+The two are separate because a missing value doesn't show that supports
+match.
 
-Optional memberships use exact numeric pairs without rounding or text keys.
-Groups span analysis domains so a shared position is not silently split by a
-state or other label. The original locations component remains domain-specific.
-Position labels are deterministic within a cohort under row reordering, but
-are not persistent site identifiers across cohort changes. Coordinates must
-share a suitable reference system; none is inferred or transformed here.
-Missing/nonfinite coordinates never form a shared unknown-position group.
-review_shared_position is TRUE for repeated positions and NA otherwise;
-singletons are not certified independent. Records are neither collapsed nor
-assigned weights. Original columns must not use optional derived field names.
+Two records at exactly the same coordinates may just have rounded or reused
+coordinates, not the same physical sample site. Nothing is deleted, merged
+or weighted, and there is no near-neighbour clustering. Check coordinate
+quality and analytical methods alongside these tables before defining pooled
+domains.
+
+Position groups span all domains, so a shared position isn't split by a
+state boundary or other label; \code{locations} stays per domain. Group labels
+are stable if the records are reordered but change if records are added or
+removed, so they are not lasting site IDs. Coordinates must all be in the
+same coordinate system; none is assumed or converted. Records without
+coordinates never form a group together. \code{review_shared_position} is \code{TRUE}
+for positions with more than one record and \code{NA} otherwise; a lone record is
+not thereby certified independent.
 }

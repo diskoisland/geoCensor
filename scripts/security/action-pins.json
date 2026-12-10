@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "review_date": "2026-12-09",
+  "policy": "Direct Action source pins, verified against official repository tags and commits. This is not a dependency safety certificate.",
+  "actions": {
+    "actions/checkout": {"sha": "d23441a48e516b6c34aea4fa41551a30e30af803", "version": "v6", "repository": "actions/checkout"},
+    "r-lib/actions/setup-r": {"sha": "f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05", "version": "v2", "repository": "r-lib/actions"},
+    "r-lib/actions/setup-pandoc": {"sha": "f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05", "version": "v2", "repository": "r-lib/actions"},
+    "r-lib/actions/setup-r-dependencies": {"sha": "f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05", "version": "v2", "repository": "r-lib/actions"},
+    "r-lib/actions/check-r-package": {"sha": "f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05", "version": "v2", "repository": "r-lib/actions"},
+    "actions/upload-artifact": {"sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9", "version": "v7.0.2", "repository": "actions/upload-artifact"}
+  }
+}

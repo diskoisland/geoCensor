@@ -1,27 +1,31 @@
-#' Flag count-based information limits in concentration estimates
+#' Flag estimates resting on few exact values
 #'
-#' Adds exact-observation counts and configurable review flags without changing
-#' any estimate or excluding rows. These are descriptive review thresholds,
-#' not validated requirements for reliable inference.
+#' Adds the number and share of exact (uncensored) values behind each estimate,
+#' and flags estimates where either is low. Estimates and rows are left as they
+#' are. The thresholds are review conventions, not requirements for a reliable
+#' estimate.
 #'
-#' @param df Estimate table with n_total, n_left, n_right, and geomean.
-#' @param min_exact Minimum exact observations before the few-exact review flag
-#'   clears. Default 10 is a review convention, not a statistical guarantee.
-#' @param min_exact_fraction Minimum exact-observation fraction before the
-#'   low-fraction review flag clears. Default 0.05 is configurable.
-#' @return Input table with n_exact, exact_fraction, review_few_exact,
-#'   review_low_exact_fraction, and review_status. Status is estimate_unavailable,
-#'   review_information, or counts_above_review_thresholds. Existing derived
-#'   columns with these names are recalculated. Estimates are unchanged.
+#' @param df Table of estimates with `n_total`, `n_left`, `n_right` and
+#'   `geomean`, as returned by [fit_cen_lognorm()].
+#' @param min_exact Flag estimates with fewer exact values than this. Default 10.
+#' @param min_exact_fraction Flag estimates where the share of exact values is
+#'   below this. Default 0.05.
+#' @return `df` with these columns added (or recalculated if present):
+#'   * `n_exact` and `exact_fraction`.
+#'   * `review_few_exact` and `review_low_exact_fraction`.
+#'   * `review_status`: `estimate_unavailable` when there is no positive
+#'     geometric mean, `review_information` when either flag is set, otherwise
+#'     `counts_above_review_thresholds`.
 #' @details
-#' Exact observations exclude both left and right censoring; right-censored
-#' observations are not being classified as nondetections. A zero usable count
-#' gives a missing exact fraction. Count flags do not assess fit adequacy,
-#' spatial independence, support comparability, preferential selection, or bias.
-#' Clearing the flags must not be interpreted as a certification of validity.
-#' In particular, n_exact counts uncensored input values; it does not certify
-#' exact measurement precision for semiquantitative methods. Method review
-#' remains separate; see [flag_analytical_methods()].
+#' Exact values are those that are neither left- nor right-censored. (Values
+#' above an upper limit are censored but are not nondetects.) With no usable
+#' records, `exact_fraction` is missing.
+#'
+#' These flags only count. They don't assess whether the lognormal model fits,
+#' spatial independence, whether samples are comparable, preferential sampling
+#' or bias, so clearing them doesn't make an estimate valid. `n_exact` counts
+#' how values were coded, not how precise they are; for semi-quantitative
+#' methods see [flag_analytical_methods()].
 #' @export
 flag_estimate_information <- function(df, min_exact = 10, min_exact_fraction = 0.05) {
   required <- c("n_total", "n_left", "n_right", "geomean")

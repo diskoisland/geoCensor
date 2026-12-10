@@ -2,37 +2,43 @@
 % Please edit documentation in R/flag_estimate_information.R
 \name{flag_estimate_information}
 \alias{flag_estimate_information}
-\title{Flag count-based information limits in concentration estimates}
+\title{Flag estimates resting on few exact values}
 \usage{
 flag_estimate_information(df, min_exact = 10, min_exact_fraction = 0.05)
 }
 \arguments{
-\item{df}{Estimate table with n_total, n_left, n_right, and geomean.}
+\item{df}{Table of estimates with \code{n_total}, \code{n_left}, \code{n_right} and
+\code{geomean}, as returned by \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}.}
 
-\item{min_exact}{Minimum exact observations before the few-exact review flag
-clears. Default 10 is a review convention, not a statistical guarantee.}
+\item{min_exact}{Flag estimates with fewer exact values than this. Default 10.}
 
-\item{min_exact_fraction}{Minimum exact-observation fraction before the
-low-fraction review flag clears. Default 0.05 is configurable.}
+\item{min_exact_fraction}{Flag estimates where the share of exact values is
+below this. Default 0.05.}
 }
 \value{
-Input table with n_exact, exact_fraction, review_few_exact,
-review_low_exact_fraction, and review_status. Status is estimate_unavailable,
-review_information, or counts_above_review_thresholds. Existing derived
-columns with these names are recalculated. Estimates are unchanged.
+\code{df} with these columns added (or recalculated if present):
+\itemize{
+\item \code{n_exact} and \code{exact_fraction}.
+\item \code{review_few_exact} and \code{review_low_exact_fraction}.
+\item \code{review_status}: \code{estimate_unavailable} when there is no positive
+geometric mean, \code{review_information} when either flag is set, otherwise
+\code{counts_above_review_thresholds}.
+}
 }
 \description{
-Adds exact-observation counts and configurable review flags without changing
-any estimate or excluding rows. These are descriptive review thresholds,
-not validated requirements for reliable inference.
+Adds the number and share of exact (uncensored) values behind each estimate,
+and flags estimates where either is low. Estimates and rows are left as they
+are. The thresholds are review conventions, not requirements for a reliable
+estimate.
 }
 \details{
-Exact observations exclude both left and right censoring; right-censored
-observations are not being classified as nondetections. A zero usable count
-gives a missing exact fraction. Count flags do not assess fit adequacy,
-spatial independence, support comparability, preferential selection, or bias.
-Clearing the flags must not be interpreted as a certification of validity.
-In particular, n_exact counts uncensored input values; it does not certify
-exact measurement precision for semiquantitative methods. Method review
-remains separate; see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
+Exact values are those that are neither left- nor right-censored. (Values
+above an upper limit are censored but are not nondetects.) With no usable
+records, \code{exact_fraction} is missing.
+
+These flags only count. They don't assess whether the lognormal model fits,
+spatial independence, whether samples are comparable, preferential sampling
+or bias, so clearing them doesn't make an estimate valid. \code{n_exact} counts
+how values were coded, not how precise they are; for semi-quantitative
+methods see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
 }

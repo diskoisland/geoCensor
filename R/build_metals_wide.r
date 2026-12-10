@@ -1,26 +1,33 @@
-#' Build a wide table of metals (mg/kg) using substitution for censoring
+#' Wide table of several elements, with substituted nondetects
 #'
-#' Censoring is parsed with [parse_usgs_q()], so left/right censoring encoded via
-#' negative qvalues, the `.1111` upper-limit suffix, **or** the `L`/`<`/`G`/`>`
-#' qualifier are all handled consistently with the maximum-likelihood path.
-#' Left-censored values are substituted at `lod_factor` times the detection limit,
-#' right-censored values at the upper limit, and detections kept as reported.
-#' Concentrations are converted to mg/kg from the native reporting unit
-#' (ppm, mg/kg, ppb, ug/kg, micro-symbol equivalents, pct, percent, or %).
-#' Other units are set to `NA`. Duplicate sample/element pairs raise an error.
-#' Rounded summary upper-limit recovery uses the same known-method and coding
-#' guard as [build_element()]. Inspect its long observations for row-level
-#' `summary_recovery_status` before widening.
+#' Builds one row per sample and one column per element, in mg/kg, for
+#' methods that need a complete table (such as correlations or PCA). Unlike the
+#' censored fits, this **substitutes** values for censored results:
+#' * a nondetect becomes `lod_factor` times its reporting limit (half the
+#'   limit by default);
+#' * an over-range value becomes its upper limit;
+#' * an exact value is kept as reported.
 #'
-#' @param chem_df Chemistry long table (lab_id, species, unit, qvalue, and
-#'   optional qualifier).
-#' @param elements Character vector of element symbols to include.
-#' @param lod_factor Factor for left-censored substitution (default LOD/2).
-#' @param suffix Suffix for column names (default "_mgkg").
+#' Censoring is read with [parse_usgs_q()], so negative values, the `.1111`
+#' suffix and the `L`, `<`, `G` and `>` qualifiers are handled exactly as in
+#' the maximum-likelihood functions. The same upper-limit recovery from
+#' `summary` as in [build_element()] is applied; check `summary_recovery_status`
+#' there, per row, before widening.
 #'
-#' @return Wide data frame: one row per lab_id, one column per element (mg/kg),
-#'   with a `validation_summary` attribute counting usable and excluded rows.
-#'   Excluded input rows produce a warning and missing concentrations.
+#' Values are converted to mg/kg from ppm, mg/kg, ppb, ug/kg (including
+#' micro-sign spellings), pct, percent or %. Other units give `NA`.
+#'
+#' @param chem_df Long chemistry table with `lab_id`, `species`, `unit`,
+#'   `qvalue` and, optionally, `qualifier`.
+#' @param elements Element symbols to include.
+#' @param lod_factor Fraction of the reporting limit used for nondetects,
+#'   greater than 0 and at most 1. Default 0.5.
+#' @param suffix Added to each element's column name. Default `"_mgkg"`.
+#'
+#' @return A wide data frame with one row per `lab_id` and one column per
+#'   element. A `validation_summary` attribute counts usable and excluded
+#'   rows. Excluded rows give `NA` and a warning. A sample with two results
+#'   for the same element is an error; pick one per sample first.
 #' @export
 build_metals_wide <- function(chem_df,
                               elements,
@@ -41,10 +48,11 @@ build_metals_wide <- function(chem_df,
   df <- chem_df %>%
     dplyr::filter(.data$species %in% elements)
 
-  # censoring fields (native units): negative qvalue, .1111 suffix, and L/</G/> qualifier
+  # Censoring fields in the reported unit, from negative values, the .1111
+  # suffix and the L, <, G and > qualifiers.
   cen <- parse_usgs_q(.qvalue_for_censoring(df)$value, df$qualifier)
 
-  # substitution value in the native reporting unit
+  # Substituted value, still in the reported unit.
   val_native <- dplyr::case_when(
     cen$left_cen  & is.finite(cen$left_limit)  ~ lod_factor * cen$left_limit,
     cen$right_cen & is.finite(cen$right_limit) ~ cen$right_limit,
@@ -80,14 +88,18 @@ build_metals_wide <- function(chem_df,
   out
 }
 
-#' Convenience: join metals wide + main + state filter
+#' Wide element table with sample location, optionally for one state
+#'
+#' Runs [build_metals_wide()], joins `state`, `lat_wgs84` and `long_wgs84` from
+#' the sample metadata, and optionally keeps a single state.
 #'
 #' @param chem_df Chemistry table.
-#' @param main_df Main metadata (from read_clean_main).
-#' @param elements Metals to include.
-#' @param state Two-letter USPS code or full name; if NULL, keep all.
+#' @param main_df Sample metadata, from [read_clean_main()].
+#' @param elements Elements to include.
+#' @param state Two-letter code or full state name, or `NULL` for all states.
 #'
-#' @return Wide metals table joined with state (and other metadata).
+#' @return The wide table with the location columns added. Nondetects are
+#'   substituted, as in [build_metals_wide()].
 #' @export
 build_ag_metals_state <- function(chem_df,
                                   main_df,

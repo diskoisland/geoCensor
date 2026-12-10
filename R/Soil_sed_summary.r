@@ -1,55 +1,59 @@
-#' Add a substitution column (LOD/2 for left-censored, ULOD for right-censored)
+#' Add simple substituted values for censored results
 #'
-#' @param df Data frame with censoring fields: `detected_val`, `left_cen`,
-#'   `left_limit`, `right_cen`, `right_limit` (limits in ug/kg).
+#' Adds a single value per record for quick plots and tables: half the
+#' reporting limit for a nondetect, the upper limit for an over-range value,
+#' and the measured value otherwise. Use the censored fits, not these columns,
+#' for estimates.
 #'
-#' @return `df` with two added columns: `val_sub_ugkg` and `val_sub_mgkg`,
-#'   the substituted value in ug/kg and mg/kg respectively.
+#' @param df Data with `detected_val`, `left_cen`, `left_limit`, `right_cen`
+#'   and `right_limit`, in ug/kg.
+#'
+#' @return `df` with `val_sub_ugkg` and `val_sub_mgkg` added.
 #' @export
 add_substitution <- function(df) {
   df %>%
     dplyr::mutate(
       val_sub_ugkg = dplyr::case_when(
-        .data$left_cen  & is.finite(.data$left_limit)  & .data$left_limit  > 0 ~ 0.5 * .data$left_limit, # LOD/2
-        .data$right_cen & is.finite(.data$right_limit) & .data$right_limit > 0 ~ .data$right_limit,       # ULOD
+        .data$left_cen  & is.finite(.data$left_limit)  & .data$left_limit  > 0 ~ 0.5 * .data$left_limit, # half the reporting limit
+        .data$right_cen & is.finite(.data$right_limit) & .data$right_limit > 0 ~ .data$right_limit,       # the upper limit
         TRUE ~ .data$detected_val
       ),
       val_sub_mgkg = .data$val_sub_ugkg / 1000
     )
 }
 
-#' Censoring-aware lognormal MLE with fitted quantiles
+#' Censored lognormal fit with fitted percentiles
 #'
-#' Fits an interval-censored lognormal and reports geometric means, model-based
-#' confidence limits and fitted concentration quantiles in mg/kg. Input
-#' concentrations and limits must be in ug/kg.
+#' Fits the same censored lognormal as [fit_cen_lognorm()] and also reports the
+#' fitted distribution's parameters and percentiles. Inputs are in ug/kg;
+#' concentrations in the output are in mg/kg.
 #'
-#' @param df Data frame with censoring fields: `detected_val`, `left_cen`,
-#'   `left_limit`, `right_cen`, `right_limit`.
-#' @param probs Unique numeric probabilities between zero and one (inclusive).
-#'   Defaults to `c(0.1, 0.5, 0.9, 0.95, 0.99)`. Probability 0.5 is reported as
-#'   `median`; other probabilities add `p`-prefixed percentage columns.
+#' @param df Data with `detected_val`, `left_cen`, `left_limit`, `right_cen`
+#'   and `right_limit`, in ug/kg.
+#' @param probs Percentiles to report, as unique probabilities from 0 to 1.
+#'   Default `c(0.1, 0.5, 0.9, 0.95, 0.99)`. Probability 0.5 is the `median`
+#'   column; the others are named `p10`, `p90` and so on.
 #'
 #' @details
-#' Uses the same interval validation and numerical fit guards as
-#' [fit_cen_lognorm()]. Fits require at least six usable records and two exact
-#' detections, without requiring any left-censored records. Invalid limits
-#' remain excluded; conflicting flags raise an error. Warnings, fitting errors
-#' and invalid parameter estimates suppress all fitted values. Count minima
-#' are computational guards, not evidence of reliable inference.
+#' Records are checked and the fit is guarded exactly as in
+#' [fit_cen_lognorm()]. A fit needs at least six usable records, including two
+#' exact values; nondetects are not required. Unusable limits are left out and
+#' conflicting flags are errors. If the fit errors, warns or gives invalid
+#' parameters, no fitted values are reported. The minimum counts keep the
+#' arithmetic stable; they don't make the estimate reliable.
 #'
-#' Confidence limits assume an independent-observation lognormal model; they
-#' do not account for spatial dependence or preferential sampling. Spatial
-#' confidence limits remain experimental.
+#' Confidence limits assume independent samples from a lognormal distribution.
+#' They don't account for spatial dependence or preferential sampling.
 #'
-#' @return A one-row tibble with `method`, sample counts, `meanlog` (log ug/kg),
-#'   `sdlog`, `geomean`, `ci_low`, `ci_high`, `median` and requested quantiles.
-#'   Concentration summaries are in mg/kg. The median is always included.
-#'   Method is `MLE` on success, `insufficient_data` for insufficient usable
-#'   data, or `failed_fit` for a numerical failure. Unavailable fitted values
-#'   remain NA, including every requested quantile.
-#'   Analytical-method review counts and status are appended after the existing
-#'   summary/quantile columns; see [fit_cen_lognorm()] and [flag_analytical_methods()].
+#' @return A one-row tibble with:
+#'   * `method`: `"MLE"` on success, `"insufficient_data"` or `"failed_fit"`.
+#'   * Record counts.
+#'   * `meanlog` (log of ug/kg) and `sdlog`.
+#'   * `geomean`, `ci_low`, `ci_high`, `median` and the requested percentiles,
+#'     in mg/kg. The median is always included. All are `NA` when the fit
+#'     isn't available.
+#'   * The analytical-method review columns, last; see [fit_cen_lognorm()] and
+#'     [flag_analytical_methods()].
 #' @export
 fit_lognorm_with_quants <- function(df, probs = c(0.1, 0.5, 0.9, 0.95, 0.99)) {
   if (!is.numeric(probs) || !length(probs) || any(!is.finite(probs)) ||
@@ -84,7 +88,7 @@ fit_lognorm_with_quants <- function(df, probs = c(0.1, 0.5, 0.9, 0.95, 0.99)) {
   values <- if (is.null(fit)) rep(NA_real_, length(quantile_names)) else
     stats::qlnorm(probs[probs != 0.5], meanlog = meanlog, sdlog = sdlog) / 1000
   for (i in seq_along(quantile_names)) out[[quantile_names[i]]] <- values[i]
-  # Preserve the established default column order.
+  # With the default percentiles, keep the column order users already rely on.
   if (identical(probs, c(0.1, 0.5, 0.9, 0.95, 0.99))) {
     out <- out[, c("method", "n_total", "n_left", "n_right", "meanlog", "sdlog",
       "geomean", "ci_low", "ci_high", "p10", "median", "p90", "p95", "p99")]

@@ -1,31 +1,42 @@
-#' Parse USGS NGDB qvalue + qualifier into censoring fields
+#' Turn NGDB reported values and qualifiers into censoring fields
 #'
-#' @param qvalue Numeric or character vector of qvalues.
-#' @param qualifier Optional character vector (e.g. "<", "L", ">", "G").
+#' Reads the USGS NGDB conventions for nondetects and over-range values and
+#' returns one row per input value, ready for the censored fits.
+#'
+#' @param qvalue Reported values, as numbers or text.
+#' @param qualifier Optional qualifier codes, the same length as `qvalue`, for
+#'   example `"<"`, `"L"`, `">"` or `"G"`. Case and surrounding spaces are
+#'   ignored.
 #'
 #' @details
-#' Rules implemented (USGS NGDB style):
-#' * qvalue < 0  → left-censored at LOD = abs(qvalue)
-#' * qvalue text ending ".1111" or ".11111" → right-censored at upper limit, numeric part
-#' * qualifier "<", "L", or "N" → left-censored, limit from numeric qvalue
-#' * qualifier ">" or "G" → right-censored, limit from numeric qvalue
+#' The rules:
+#' * A negative value is a nondetect, with a reporting limit equal to its
+#'   absolute value (`-0.5` means below 0.5).
+#' * A value ending in `.1111` or `.11111` is above an upper limit; the limit
+#'   is the number in front of the suffix (`2000.1111` means above 2000).
+#' * Qualifier `<`, `L` or `N` marks a nondetect, with the limit taken from
+#'   the value.
+#' * Qualifier `>` or `G` marks an over-range value, with the limit taken from
+#'   the value.
+#' * Anything else with a positive value is an exact measurement.
 #'
-#' @return A tibble with columns:
-#' * detected_val
-#' * left_cen, left_limit
-#' * right_cen, right_limit
-#' Invalid values, unknown qualifiers, and conflicting censoring encodings are
-#' excluded from numerical fields and identified in `validation_status`.
-#' Only blank/missing, `L`, `N`, `<`, `G`, and `>` qualifiers are accepted.
+#' Only blank or missing, `L`, `N`, `<`, `G` and `>` qualifiers are accepted.
+#'
+#' @return A tibble with `detected_val`, `left_cen`, `left_limit`, `right_cen`,
+#'   `right_limit` and `validation_status`. A record that can't be used gets no
+#'   value or limits, and `validation_status` says why: `missing_value`,
+#'   `invalid_value`, `unknown_qualifier`, `invalid_limit` (zero or negative),
+#'   `nonpositive_detection`, or `conflicting_qualifiers` (coded as both below
+#'   and above a limit). Usable records are `usable`.
 #' @export
 parse_usgs_q <- function(qvalue, qualifier = NULL) {
   q_chr <- stringr::str_trim(as.character(qvalue))
   
-  # suffix-based upper limits
+  # Values ending in .1111 or .11111 are coded upper limits.
   is_upper_suffix <- grepl("\\.1{4,5}$", q_chr)
   upper_num <- suppressWarnings(as.numeric(sub("\\.1{4,5}$", "", q_chr)))
   
-  # numeric form
+  # The plain numeric value; negative means a nondetect.
   q_num <- suppressWarnings(as.numeric(q_chr))
   
   left_by_num <- is.finite(q_num) & q_num < 0

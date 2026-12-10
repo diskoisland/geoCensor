@@ -2,16 +2,33 @@
 % Please edit documentation in R/read_clean_main.r
 \name{read_clean_main}
 \alias{read_clean_main}
-\title{Read and clean USGS NGDB main metadata}
+\title{Read and tidy the NGDB sample metadata table}
 \usage{
 read_clean_main(main_csv)
 }
 \arguments{
-\item{main_csv}{Path to main.csv (soil or sediment).}
+\item{main_csv}{Path to the \code{main.csv} file.}
 }
 \value{
-A cleaned data frame with normalized state, numeric lat/long, and depth.
+A data frame with these changes:
+\itemize{
+\item \code{state} converted to two-letter codes with \code{\link[=norm_state]{norm_state()}};
+unrecognised names become \code{NA}.
+\item \code{country} with surrounding spaces removed.
+\item \code{lat_wgs84} and \code{long_wgs84} as numbers; values outside the valid range
+become \code{NA}.
+\item \code{date_collect} and \code{date_submitted} read as month/day/year dates;
+anything that doesn't parse becomes \code{NA}.
+\item New \code{depth_num}: the number after the dash in a range such as
+\code{"0-5 cm"} (here 5), otherwise the first number in the depth text.
+\item New \code{depth_unit}: \code{"cm"}, \code{"mm"} or \code{"m"} when the depth text says so,
+otherwise \code{NA}.
+}
+
+Only the known columns that are present in the file are given fixed
+types; any others are read with R's default guessing.
 }
 \description{
-Read and clean USGS NGDB main metadata
+Reads a soil or sediment \code{main.csv} (one row per sample) and tidies the
+fields used elsewhere in the package.
 }

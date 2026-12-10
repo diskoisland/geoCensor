@@ -2,7 +2,7 @@
 % Please edit documentation in R/distribution_diagnostics.R
 \name{compare_censored_distributions}
 \alias{compare_censored_distributions}
-\title{Compare censored parametric distributions}
+\title{Compare how well different distributions fit censored data}
 \usage{
 compare_censored_distributions(
   df,
@@ -17,54 +17,59 @@ compare_censored_distributions(
 )
 }
 \arguments{
-\item{df}{Data frame with censoring columns.}
+\item{df}{Data frame with the censoring columns.}
 
-\item{distributions}{Character vector of \code{survreg} distributions to compare.
-Defaults to \code{c("lognormal", "weibull", "loglogistic")}.}
+\item{distributions}{\code{survreg} distribution names to compare. Default
+\code{c("lognormal", "weibull", "loglogistic")}.}
 
-\item{col_detected}{Column name for detected values.}
+\item{col_detected}{Column of exact values.}
 
-\item{col_left_flag}{Logical column marking left-censored values.}
+\item{col_left_flag}{Logical column marking nondetects.}
 
-\item{col_left_limit}{Numeric LOD for left-censored values.}
+\item{col_left_limit}{Reporting limit for each nondetect.}
 
-\item{col_right_flag}{Logical column marking right-censored values.}
+\item{col_right_flag}{Logical column marking over-range values.}
 
-\item{col_right_limit}{Numeric upper limit for right-censored values.}
+\item{col_right_limit}{Upper limit for each over-range value.}
 
-\item{min_total}{Minimum number of usable observations required to fit.}
+\item{min_total}{Minimum usable records needed to fit.}
 
-\item{min_exact}{Minimum number of exact detections required to fit.}
+\item{min_exact}{Minimum exact values needed to fit.}
 }
 \value{
-A tibble with one row per distribution and columns for sample counts,
-log-likelihood, degrees of freedom, AIC, delta AIC, Akaike weight, best-fit
-flag, convergence flag, and any warning/error message.
-Analytical-method review counts/status are appended for each distribution,
-including unavailable fits; see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. Used counts
-describe eligible observations, not successful model fits.
+A tibble with one row per distribution: record counts,
+log-likelihood, degrees of freedom, AIC, difference from the best AIC,
+Akaike weight, whether it is the best fit, whether it converged, and any
+warning or error message. The analytical-method review columns are added
+to every row, including failed fits; their counts are of usable records,
+not of successful fits.
 }
 \description{
-Fits one or more parametric distributions to left/right/interval-censored
-concentration data using \code{\link[survival:survreg]{survival::survreg()}} and compares them by AIC.
-This is a diagnostic for whether the lognormal assumption is competitive
-against other censored parametric choices such as Weibull or log-logistic.
+Fits several distributions (lognormal, Weibull and log-logistic by default)
+to the same censored concentrations with \code{\link[survival:survreg]{survival::survreg()}} and ranks
+them by AIC. Use it to check whether the lognormal assumption holds up
+against reasonable alternatives.
 }
 \details{
-Fits with warnings or nonfinite parameter estimates are marked as not
-converged and excluded from delta AIC, Akaike weights, and best-fit flags.
-Raw AIC values are retained for inspection. Invalid censoring limits are
-excluded and contradictory censoring flags raise an error, as in
-\code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}.
-Estimated-scale families with a common uncensored point in every interval
-have no finite positive-scale maximum and are excluded with message
-\code{zero_scale_boundary}. Fixed-scale exponential and Rayleigh models retain
-their ordinary fitting rules. Supplied values are not rounded or discarded.
+A fit that warns or gives non-finite parameters is marked as not converged
+and left out of the AIC differences, weights and best-fit choice; its raw
+AIC is still shown. Records are checked as in \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}: unusable
+limits are left out and contradictory flags are errors.
 
-AIC comparison is not a formal proof that a distribution is true. It is a
-likelihood-based diagnostic for whether the lognormal model fits better or
-worse than alternative parametric censored models on the same data.
-Rankings are conditional on the reported censoring codes; an AIC winner does
-not resolve analytical-method concerns, validate measurement precision or
-establish independent observations. No reporting-class bounds are inferred.
+If every record is consistent with one single exact value, distributions
+with a fitted spread have no proper estimate; they are left out with the
+message \code{zero_scale_boundary}. The exponential and Rayleigh distributions,
+whose spread is fixed, are fitted as usual. Values are never rounded or
+dropped to avoid this.
+
+Distributions that only allow positive values are given nondetects as
+intervals with an open lower end, so they put no probability below zero.
+Distributions on the whole real line keep the recorded zero as the lower
+end. The data themselves are unchanged.
+
+The lowest AIC is the best-supported of the candidates on these data, not
+proof that it is the true distribution. Rankings depend on the reported
+censoring codes, and a winning distribution doesn't settle method concerns,
+measurement precision or independence. No reporting-class bounds are
+inferred.
 }

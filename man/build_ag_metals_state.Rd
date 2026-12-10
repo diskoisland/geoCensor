@@ -2,22 +2,24 @@
 % Please edit documentation in R/build_metals_wide.r
 \name{build_ag_metals_state}
 \alias{build_ag_metals_state}
-\title{Convenience: join metals wide + main + state filter}
+\title{Wide element table with sample location, optionally for one state}
 \usage{
 build_ag_metals_state(chem_df, main_df, elements, state = NULL)
 }
 \arguments{
 \item{chem_df}{Chemistry table.}
 
-\item{main_df}{Main metadata (from read_clean_main).}
+\item{main_df}{Sample metadata, from \code{\link[=read_clean_main]{read_clean_main()}}.}
 
-\item{elements}{Metals to include.}
+\item{elements}{Elements to include.}
 
-\item{state}{Two-letter USPS code or full name; if NULL, keep all.}
+\item{state}{Two-letter code or full state name, or \code{NULL} for all states.}
 }
 \value{
-Wide metals table joined with state (and other metadata).
+The wide table with the location columns added. Nondetects are
+substituted, as in \code{\link[=build_metals_wide]{build_metals_wide()}}.
 }
 \description{
-Convenience: join metals wide + main + state filter
+Runs \code{\link[=build_metals_wide]{build_metals_wide()}}, joins \code{state}, \code{lat_wgs84} and \code{long_wgs84} from
+the sample metadata, and optionally keeps a single state.
 }

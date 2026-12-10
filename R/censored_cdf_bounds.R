@@ -1,45 +1,48 @@
-#' Bound the empirical CDF without replacing censored values
+#' Share of records at or below each concentration, with nondetects as ranges
 #'
-#' Calculates the minimum and maximum possible empirical cumulative fraction
-#' at specified concentrations, retaining left- and right-censoring limits.
-#' Optional observation weights can describe an occupied-cell sensitivity
-#' analysis. No concentration model is fitted.
+#' For each threshold concentration, reports the smallest and largest possible
+#' share of records at or below it (the empirical cumulative distribution).
+#' Nondetects and over-range values keep their limits instead of being given
+#' made-up values, and no distribution is fitted. Optional weights, such as
+#' declustering weights, can be applied.
 #'
 #' @param df Data frame with the standard censoring columns.
-#' @param thresholds Positive finite concentrations in the same units as df.
-#'   Results use the sorted unique thresholds.
-#' @param weight_col Optional column of finite nonnegative weights. Zero-weight
-#'   rows are excluded. Weights are normalized over usable observations.
-#' @param col_detected Column name for exact values.
-#' @param col_left_flag,col_left_limit Column names for left-censoring indicators
-#'   and upper limits.
-#' @param col_right_flag,col_right_limit Column names for right-censoring
-#'   indicators and lower limits.
-#' @return A list of class geocensor_cdf_bounds, containing cdf (threshold,
-#'   cdf_lower, cdf_upper, censoring_gap) and support (usable/excluded counts,
-#'   censoring-weight shares and Kish weight effective n). Empty usable subsets
-#'   have missing CDF values and weight fractions.
-#'   Analytical-method review counts/status are appended to support; see
-#'   [flag_analytical_methods()]. Used counts exclude invalid and zero-weight
-#'   rows and describe records, not their share of weight.
+#' @param thresholds Positive concentrations, in the same units as `df`.
+#'   Results are given for the sorted, unique thresholds.
+#' @param weight_col Optional column of non-negative weights. Rows with zero
+#'   weight are left out, and the rest are rescaled to sum to one.
+#' @param col_detected Column of exact values.
+#' @param col_left_flag,col_left_limit Left-censoring flag and reporting limit.
+#' @param col_right_flag,col_right_limit Right-censoring flag and lower limit.
+#' @return An object of class `geocensor_cdf_bounds`, a list with:
+#'   * `cdf`: `threshold`, `cdf_lower`, `cdf_upper` and `censoring_gap` (the
+#'     difference). All missing if no records are usable.
+#'   * `support`: usable and excluded counts, shares of records and of weight
+#'     by censoring type, the Kish effective sample size of the weights, and the
+#'     analytical-method review from [flag_analytical_methods()]. Counts are of
+#'     records, not of weight, and leave out unusable and zero-weight rows.
 #' @details
-#' At a threshold t, exact observations at or below t are counted in both
-#' bounds. Left-censored observations count in the lower bound when their limit
-#' is at or below t, and can count in the upper bound at every positive t.
-#' Right-censored observations never count in the lower bound and can count in
-#' the upper bound only when their limit is strictly below t.
+#' At a threshold t:
+#' * An exact value at or below t counts in both bounds.
+#' * A nondetect counts in the lower bound when its limit is at or below t,
+#'   and in the upper bound at any positive t (it could be close to zero).
+#' * An over-range value never counts in the lower bound, and counts in the
+#'   upper bound only when its limit is strictly below t.
 #'
-#' These are identification bounds on the empirical CDF of the supplied usable
-#' records, conditional on the censoring statements and weights. They are not
-#' confidence intervals, population CDF bounds, a goodness-of-fit test, or a
-#' correction for preferential sampling. Even when both bounds coincide,
-#' sampling and spatial uncertainty remain. Weights do not provide concentrations
-#' in unobserved cells. Apply within a defined sampling medium/domain.
-#' Censored rows follow the same validation/exclusion rules as [fit_cen_lognorm()].
-#' Exact observations here describe uncensored input coding, not verified
-#' measurement precision. Method concerns remain visible even when the bounds
-#' coincide. No semiquantitative reporting-class interval is inferred.
+#' The bounds describe these records, given their reported limits and weights.
+#' They are not confidence intervals, bounds on the population distribution, a
+#' goodness-of-fit test, or a correction for preferential sampling. Even where
+#' the two bounds coincide, sampling and spatial uncertainty remain, and the
+#' weights don't supply concentrations for unsampled cells. Use one sampling
+#' medium and domain at a time.
+#'
+#' Censored records with unusable limits are left out by the same rules as
+#' [fit_cen_lognorm()]. "Exact" means coded as uncensored, not verified as
+#' precise, so method concerns stay visible in `support` even when the bounds
+#' coincide. Semi-quantitative reporting classes are not turned into ranges.
 #' @seealso [plot_censored_cdf_bounds()], [declustering_sensitivity()]
+#' @references
+#' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
 #' @export
 censored_cdf_bounds <- function(df, thresholds, weight_col = NULL,
     col_detected = "detected_val", col_left_flag = "left_cen",
@@ -69,7 +72,8 @@ censored_cdf_bounds <- function(df, thresholds, weight_col = NULL,
   if (n) {
     weights <- weights[usable] / max(weights[usable])
     weights <- weights / sum(weights)
-    # Sorted endpoints avoid an observations-by-thresholds allocation.
+    # Cumulative weight at each threshold, read off sorted values. This avoids
+    # building a records-by-thresholds matrix.
     mass_at <- function(values, mass, strict = FALSE) {
       if (!length(values)) return(rep(0, length(thresholds)))
       order <- order(values)
@@ -101,25 +105,28 @@ censored_cdf_bounds <- function(df, thresholds, weight_col = NULL,
     class = "geocensor_cdf_bounds")
 }
 
-#' Plot empirical CDF bounds from censored observations
+#' Plot the cumulative-share bounds from censored data
 #'
-#' Shows possible empirical cumulative fractions at the evaluated thresholds.
-#' Vertical ranges represent unresolved censoring, without imputing values,
-#' fitting a distribution or interpolating between thresholds.
+#' Draws the result of [censored_cdf_bounds()]: at each threshold, a vertical
+#' range from the smallest to the largest possible share of records at or
+#' below it. The range is the uncertainty left by censoring. Nothing is
+#' imputed, fitted or interpolated between thresholds.
 #'
-#' @param bounds Result from [censored_cdf_bounds()].
-#' @param unit_label Concentration unit label.
-#' @param title Plot title; use this to identify the sampling medium/domain.
-#' @return A ggplot object. No confidence band is calculated.
+#' @param bounds Result of [censored_cdf_bounds()].
+#' @param unit_label Concentration unit for the axis label. Default `"ug/kg"`.
+#' @param title Plot title; use it to name the medium and domain.
+#' @return A ggplot object. No confidence band is drawn.
 #' @details
-#' This plot describes the supplied records and weights. A narrow censoring
-#' range does not establish a precise population estimate. Thresholds are
-#' displayed on a log10 concentration axis. Select enough thresholds to inspect
-#' the scientifically relevant concentration range; all usable observations
-#' contribute to every evaluated bound.
-#' Captions retain analytical-method review counts where available. Older saved
-#' results without these fields can still be plotted, with method information
-#' explicitly unavailable rather than reconstructed or cleared.
+#' The plot describes the records and weights supplied. A narrow range doesn't
+#' mean the population value is known precisely.
+#'
+#' Thresholds are shown on a log10 axis. Choose enough thresholds to cover the
+#' concentrations you care about; every usable record contributes at every
+#' threshold.
+#'
+#' The caption reports the analytical-method review counts. Results saved by
+#' older versions lack these counts; the caption then says the method
+#' information is unavailable rather than guessing.
 #' @export
 plot_censored_cdf_bounds <- function(bounds, unit_label = "ug/kg",
     title = "Empirical CDF censoring bounds") {

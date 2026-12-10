@@ -1,36 +1,41 @@
-#' Save a reproducible sampling-support audit from a metadata CSV
+#' Run a sampling-support audit on a metadata CSV and save the results
 #'
-#' Read metadata as text, audit recorded support and optionally export exact-position
-#' memberships. Preserve source field text separately from numeric coordinates.
+#' Reads a sample-metadata CSV as text, runs [sampling_support_audit()], and
+#' writes the results to a folder together with what's needed to reproduce
+#' them. Raw text (such as identifiers with leading zeros) is kept separately
+#' from the numbers used in the analysis.
 #'
-#' @param input_file Local metadata CSV path.
-#' @param output_dir New or empty destination directory.
+#' @param input_file Path to the metadata CSV.
+#' @param output_dir Folder for the results. It must be new or empty.
 #' @param group_cols,support_cols,id_col Passed to [sampling_support_audit()].
-#' @param x_col,y_col Optional coordinate columns. Both are required together.
-#' @param include_memberships Append record memberships and global coordinate
-#'   groups; requires coordinates. Default FALSE.
-#' @return Invisibly, a list with input_metadata (raw text), audit (the support
-#'   audit tables), and coordinate_conversion (raw/numeric coordinate provenance).
-#'   The same object is saved as audit.rds alongside CSV tables, run_summary.txt
-#'   and session_info.txt.
+#' @param x_col,y_col Optional coordinate columns; give both or neither.
+#' @param include_memberships If `TRUE`, also write per-record position groups
+#'   (requires coordinates). Default `FALSE`.
+#' @return Invisibly, a list with `input_metadata` (the raw text),
+#'   `audit` (the audit tables) and `coordinate_conversion` (how each coordinate
+#'   was read). The same list is saved as `audit.rds`.
 #' @details
-#' CSV fields are read as character without whitespace trimming or type guessing.
-#' Raw field values and leading-zero identifiers are retained in input_metadata
-#' and optional memberships. In the analysis copy, whitespace-only fields and
-#' the trimmed literal NA are missing. Other labels are not reconciled.
+#' **Reading.** Every field is read as text, without trimming or type guessing,
+#' and kept that way in `input_metadata` and the optional memberships. In the
+#' copy used for the audit, fields that are blank or the text `NA` (after
+#' trimming) become missing. Labels are not otherwise reconciled.
 #'
-#' Coordinates accept decimal/scientific numeric text, blank/NA missing values,
-#' and explicit Inf/-Inf/NaN. Invalid text aborts before output creation; no CRS,
-#' unit or degree-minute conversion is inferred. Nonfinite values remain unlocated.
-#' Coordinate conversion is documented per input row/column. Membership source
-#' columns retain original text; coordinate-group/location columns are numeric.
+#' **Coordinates.** Accepted forms are ordinary or scientific decimal numbers,
+#' blank or `NA` for missing, and `Inf`, `-Inf` or `NaN`. Anything else stops
+#' the run before any output is written. No coordinate system, unit or
+#' degrees-minutes conversion is assumed. Non-finite values count as unlocated.
+#' `coordinate_conversion.csv` records, for every row and coordinate column,
+#' the original text, the number used and the outcome.
 #'
-#' Output includes input_metadata.csv, fields.csv, combinations.csv and, when
-#' coordinates are supplied, locations.csv and coordinate_conversion.csv. Optional
-#' memberships.csv and coordinate_groups.csv appear only when requested. Input
-#' MD5 checks before/after analysis detect source changes before saving. Existing
-#' nonempty destinations are rejected. These are descriptive review outputs,
-#' not physical-site identification, comparability or independence certification.
+#' **Output.** The folder gets `input_metadata.csv`, `fields.csv`,
+#' `combinations.csv`, `audit.rds`, `run_summary.txt` and `session_info.txt`;
+#' with coordinates, also `locations.csv` and `coordinate_conversion.csv`; and
+#' when requested, `memberships.csv` and `coordinate_groups.csv`. The input's
+#' MD5 is checked before and after the analysis, and nothing is saved if it
+#' changed.
+#'
+#' The results describe the records. They don't identify physical sites or
+#' certify that samples are comparable or independent.
 #' @export
 audit_sampling_file <- function(input_file, output_dir, group_cols = character(),
                                 support_cols = NULL, id_col = "lab_id",

@@ -2,18 +2,20 @@
 % Please edit documentation in R/Soil_sed_summary.r
 \name{add_substitution}
 \alias{add_substitution}
-\title{Add a substitution column (LOD/2 for left-censored, ULOD for right-censored)}
+\title{Add simple substituted values for censored results}
 \usage{
 add_substitution(df)
 }
 \arguments{
-\item{df}{Data frame with censoring fields: \code{detected_val}, \code{left_cen},
-\code{left_limit}, \code{right_cen}, \code{right_limit} (limits in ug/kg).}
+\item{df}{Data with \code{detected_val}, \code{left_cen}, \code{left_limit}, \code{right_cen}
+and \code{right_limit}, in ug/kg.}
 }
 \value{
-\code{df} with two added columns: \code{val_sub_ugkg} and \code{val_sub_mgkg},
-the substituted value in ug/kg and mg/kg respectively.
+\code{df} with \code{val_sub_ugkg} and \code{val_sub_mgkg} added.
 }
 \description{
-Add a substitution column (LOD/2 for left-censored, ULOD for right-censored)
+Adds a single value per record for quick plots and tables: half the
+reporting limit for a nondetect, the upper limit for an over-range value,
+and the measured value otherwise. Use the censored fits, not these columns,
+for estimates.
 }

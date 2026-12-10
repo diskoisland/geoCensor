@@ -34,5 +34,9 @@ test_that("state_hotspot_map returns a ggplot object for matching points", {
     Ag_mgkg = c(2.5, 3)
   )
 
-  expect_s3_class(state_hotspot_map(df, "Wisconsin", thr_min = 2), "ggplot")
+  p <- state_hotspot_map(df, "Wisconsin", thr_min = 2)
+  expect_s3_class(p, "ggplot")
+  built <- ggplot2::ggplot_build(p)
+  expect_true(nrow(built$data[[1]]) > 0)
+  expect_equal(nrow(built$data[[2]]), 2)
 })

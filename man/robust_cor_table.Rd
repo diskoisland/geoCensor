@@ -2,24 +2,40 @@
 % Please edit documentation in R/robust_cor_table.r
 \name{robust_cor_table}
 \alias{robust_cor_table}
-\title{Robust Spearman correlation (bootstrap CI) of metals vs a target}
+\title{Spearman correlations with a target column, with bootstrap intervals}
 \usage{
 robust_cor_table(df, target, metals, n_boot = 1000, min_pairs = 50)
 }
 \arguments{
-\item{df}{Wide metals data (e.g. from build_metals_wide + join_main).}
+\item{df}{Wide table, for example from \code{\link[=build_metals_wide]{build_metals_wide()}} joined to the
+sample metadata.}
 
-\item{target}{Name of target column (e.g. "Ag_mgkg").}
+\item{target}{Target column, for example \code{"Ag_mgkg"}.}
 
-\item{metals}{Vector of metal column names.}
+\item{metals}{Columns to correlate with the target.}
 
-\item{n_boot}{Number of bootstrap resamples.}
+\item{n_boot}{Number of bootstrap resamples. Default 1000.}
 
-\item{min_pairs}{Minimum non-NA pairs required to compute rho.}
+\item{min_pairs}{Minimum complete pairs needed for a coefficient. Default 50.}
 }
 \value{
-Tibble with Element, N_pairs, Rho, CI_low_95, CI_high_95.
+A tibble with \code{Element}, \code{N_pairs}, \code{Rho}, \code{CI_low_95} and
+\code{CI_high_95}, sorted from highest to lowest \code{Rho}. \code{Rho} and the interval
+are \code{NA} when there are too few pairs or no variation.
 }
 \description{
-Robust Spearman correlation (bootstrap CI) of metals vs a target
+For each column in \code{metals}, computes the ordinary Spearman correlation with
+\code{target} over the rows where both are finite, and a 95\% percentile interval
+from resampling those rows with replacement.
+}
+\details{
+\code{Rho} is the standard Spearman coefficient on all complete pairs; the
+bootstrap adds only the interval. It resamples individual records, so it
+treats them as independent and ignores spatial clustering; for
+spatially weighted correlations with whole-cell resampling, see
+\code{\link[=spatial_rank_correlations]{spatial_rank_correlations()}}. No seed is set, so set one first if you need
+the same interval twice.
+
+The input is usually a table with substituted nondetects (see
+\code{\link[=build_metals_wide]{build_metals_wide()}}); substitution creates ties that affect Spearman ranks.
 }

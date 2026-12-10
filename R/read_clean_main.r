@@ -1,8 +1,25 @@
-#' Read and clean USGS NGDB main metadata
+#' Read and tidy the NGDB sample metadata table
 #'
-#' @param main_csv Path to main.csv (soil or sediment).
+#' Reads a soil or sediment `main.csv` (one row per sample) and tidies the
+#' fields used elsewhere in the package.
 #'
-#' @return A cleaned data frame with normalized state, numeric lat/long, and depth.
+#' @param main_csv Path to the `main.csv` file.
+#'
+#' @return A data frame with these changes:
+#'   * `state` converted to two-letter codes with [norm_state()];
+#'     unrecognised names become `NA`.
+#'   * `country` with surrounding spaces removed.
+#'   * `lat_wgs84` and `long_wgs84` as numbers; values outside the valid range
+#'     become `NA`.
+#'   * `date_collect` and `date_submitted` read as month/day/year dates;
+#'     anything that doesn't parse becomes `NA`.
+#'   * New `depth_num`: the number after the dash in a range such as
+#'     `"0-5 cm"` (here 5), otherwise the first number in the depth text.
+#'   * New `depth_unit`: `"cm"`, `"mm"` or `"m"` when the depth text says so,
+#'     otherwise `NA`.
+#'
+#'   Only the known columns that are present in the file are given fixed
+#'   types; any others are read with R's default guessing.
 #' @export
 read_clean_main <- function(main_csv) {
   ct <- readr::cols(

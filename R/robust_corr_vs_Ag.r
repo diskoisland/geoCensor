@@ -1,27 +1,25 @@
-#' Robust bootstrap Spearman correlation of metals with silver
+#' Spearman correlations with silver, with bootstrap intervals
 #'
-#' Convenience wrapper around [robust_cor_table()] for the common case of
-#' correlating a suite of metals against silver (`Ag_mgkg`). Each coefficient is
-#' a Spearman rho with an empirical 95% confidence interval obtained from
-#' `n_boot` bootstrap resamples of the complete (non-missing) paired
-#' observations. Bootstrap resampling reduces sensitivity to leverage points,
-#' skewed distributions, and extreme values that are common in soil and sediment
-#' geochemistry, yielding coefficients that are more reproducible and less
-#' influenced by outliers than conventional single-pass correlations. This is the
-#' function used to build the element--silver correlation tables (e.g. Table S6
-#' of the U.S. weather-modification silver inventory).
+#' A shortcut for [robust_cor_table()] with silver (`Ag_mgkg`) as the target
+#' and a lower default `min_pairs`.
 #'
-#' @param df Wide metals data frame containing an `Ag_mgkg` column and one column
-#'   per metal (e.g. from [build_metals_wide()] joined to the main table).
-#' @param metals Character vector of metal column names to correlate with silver.
-#' @param target Name of the silver (target) column (default `"Ag_mgkg"`).
-#' @param n_boot Number of bootstrap resamples (default 1000).
-#' @param min_pairs Minimum number of complete pairs required to compute rho
-#'   (default 10).
+#' @param df Wide table with an `Ag_mgkg` column and one column per element,
+#'   for example from [build_metals_wide()] joined to the sample metadata.
+#' @param metals Columns to correlate with silver.
+#' @param target Silver column. Default `"Ag_mgkg"`.
+#' @param n_boot Number of bootstrap resamples. Default 1000.
+#' @param min_pairs Minimum complete pairs needed for a coefficient. Default 10.
 #'
-#' @return Tibble with columns `Element`, `N_pairs`, `Rho`, `CI_low_95`, and
-#'   `CI_high_95`, sorted by descending rho.
-#' @seealso [robust_cor_table()]
+#' @return A tibble with `Element`, `N_pairs`, `Rho`, `CI_low_95` and
+#'   `CI_high_95`, sorted from highest to lowest `Rho`.
+#' @details
+#' Each `Rho` is the ordinary Spearman coefficient on all complete pairs. The
+#' bootstrap gives a 95% percentile interval around it but doesn't change the
+#' coefficient itself, so `Rho` is exactly as sensitive to outliers and
+#' leverage as any Spearman coefficient. Records are resampled individually,
+#' ignoring spatial clustering; [spatial_rank_correlations()] provides
+#' spatially weighted coefficients and whole-cell intervals.
+#' @seealso [robust_cor_table()], [spatial_rank_correlations()]
 #' @export
 robust_corr_vs_Ag <- function(df,
                               metals,

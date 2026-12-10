@@ -2,21 +2,29 @@
 % Please edit documentation in R/map_plot.r
 \name{state_hotspot_map}
 \alias{state_hotspot_map}
-\title{State hotspot map for Ag (or any value) in mg/kg}
+\title{Map the high values within one state}
 \usage{
 state_hotspot_map(df, state, value_col = "Ag_mgkg", thr_min = 2, title = NULL)
 }
 \arguments{
-\item{df}{Data frame with long_wgs84, lat_wgs84, state, value column.}
+\item{df}{Data with \code{long_wgs84}, \code{lat_wgs84}, \code{state} and the value
+column.}
 
-\item{state}{Two-letter code or full name.}
+\item{state}{Two-letter code or full state name.}
 
-\item{value_col}{Name of column in df with mg/kg values.}
+\item{value_col}{Column of values in mg/kg. Default \code{"Ag_mgkg"}.}
 
-\item{thr_min}{Minimum threshold (e.g. 2).}
+\item{thr_min}{Plot only samples with values at or above this. Default 2.}
 
-\item{title}{Title for the map.}
+\item{title}{Plot title. \code{NULL} builds one from the state, column and
+threshold.}
+}
+\value{
+A ggplot object. It is an error if no sample in the state reaches
+the threshold. The colour legend always says "Ag", whatever
+\code{value_col} is.
 }
 \description{
-State hotspot map for Ag (or any value) in mg/kg
+Plots the samples in one state whose value is at or above a threshold,
+coloured on a log scale, inside the state outline.
 }

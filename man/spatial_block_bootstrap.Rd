@@ -2,7 +2,7 @@
 % Please edit documentation in R/spatial_block_bootstrap.R
 \name{spatial_block_bootstrap}
 \alias{spatial_block_bootstrap}
-\title{Experimental spatial block bootstrap for a declustered geometric mean}
+\title{Experimental: block-bootstrap interval for a declustered geometric mean}
 \usage{
 spatial_block_bootstrap(
   df,
@@ -20,59 +20,71 @@ spatial_block_bootstrap(
 )
 }
 \arguments{
-\item{df}{One medium/domain with standard censoring fields and coordinates.}
+\item{df}{One medium and domain, with the standard censoring columns and
+projected coordinates.}
 
-\item{x_col, y_col}{Numeric projected coordinate column names.}
+\item{x_col, y_col}{Projected coordinate columns.}
 
 \item{cell_size}{Declustering cell width, in coordinate units.}
 
-\item{block_size}{Resampling block width, in the same units. This is distinct
-from cell_size; assess it against spatial dependence and domain size.}
+\item{block_size}{Resampling block width, in the same units. This is
+separate from \code{cell_size}; choose it with spatial dependence and domain
+size in mind.}
 
-\item{n_boot}{Number of replicates, an integer at least 99. Default 199 is
-intended for pilot work; larger runs are needed to assess tail stability.}
+\item{n_boot}{Number of replicates, at least 99. The default of 199 is for
+trial runs; use more to judge how stable the interval ends are.}
 
-\item{conf_level}{Interval probability, strictly between zero and one.}
+\item{conf_level}{Interval probability, between 0 and 1.}
 
 \item{n_offsets}{Declustering grid origins per axis.}
 
-\item{block_origin}{Length-two finite vector specifying the fixed block origin.}
+\item{block_origin}{Fixed origin of the block grid, as \code{c(x, y)}.}
 
-\item{min_blocks}{Minimum occupied blocks required, at least two. Default 10
-is a computational guard, not evidence of adequate spatial replication.}
+\item{min_blocks}{Minimum number of occupied blocks, at least 2. The
+default of 10 keeps the calculation stable; it doesn't show there is
+enough spatial replication.}
 
-\item{min_success}{Minimum successful replicate fraction, in (0, 1].}
+\item{min_success}{Minimum share of replicates that must fit successfully,
+greater than 0 and at most 1.}
 
-\item{seed}{Optional nonnegative integer seed. Seeded calls restore the caller's
-random-number state; NULL uses and advances the current random-number stream.}
+\item{seed}{Optional non-negative whole-number seed. With a seed your
+random-number state is restored afterwards; with \code{NULL} the current
+stream is used and advanced.}
 }
 \value{
-List with summary, replicates, and blocks tibbles. The summary contains
-the declustered point estimate, experimental percentile limits, sample/block
-counts, success counts, and status. Limits are missing for insufficient
-blocks, an invalid point fit, or excessive failed replicates. Returned
-intervals always have status experimental_interval, not validated coverage.
+A list of three tibbles:
+\itemize{
+\item \code{summary}: the declustered point estimate, the experimental interval,
+record and block counts, success counts and a status. The interval is
+missing when there are too few blocks, the point fit fails or too many
+replicates fail. A reported interval always has status
+\code{experimental_interval}; its coverage is not validated.
+\item \code{replicates}: one row per replicate.
+\item \code{blocks}: the occupied blocks.
+}
 }
 \description{
-Resamples occupied nonoverlapping square blocks with replacement and refits
-a weighted censored lognormal model. This is an experimental sensitivity
-procedure, not a validated confidence-interval method for general NGDB designs.
+Resamples square blocks of samples with replacement and refits the weighted
+censored lognormal each time, to see how much the declustered geometric mean
+moves. This is an experimental sensitivity tool. It has not been validated
+as a confidence-interval method for NGDB sampling designs.
 }
 \details{
-Usable chemistry and finite coordinates define a common analysis subset.
-Each replicate draws as many blocks as are occupied. Declustering weights
-are recalculated over the unique selected observations, then multiplied by
-each block's draw count. This preserves multiplicity rather than letting
-declustering of duplicate coordinates cancel repeated block draws.
-Limits are empirical quantiles of successful log geometric means (type 7).
-Failures are recorded and never replaced by the point estimate.
+Records with usable chemistry and finite coordinates form the analysis set.
+Each replicate draws as many blocks as are occupied. Declustering weights are
+recomputed for the distinct records drawn and then multiplied by how many
+times each block was drawn. (Without that multiplication, declustering would
+merge the repeated copies of a block and cancel the resampling.) Interval
+ends are percentiles (R's type 7) of the successful replicates' log geometric
+means. Failed replicates are recorded and never replaced by the point
+estimate.
 
-The procedure conditions on sampled blocks and cannot recover unsampled
-terrain or guarantee correction of informative sampling. Fixed block
-boundaries, cross-block dependence, sparse blocks, and censoring can affect
-coverage. Validate for the intended sampling design and assess multiple
-block sizes/origins before interpreting intervals. This is not an
-implementation of the generalised spatial bootstrap of Lahiri and Zhu.
+The procedure only resamples blocks that were sampled, so it can't tell you
+about unsampled ground or fully correct for preferential sampling. Fixed
+block edges, dependence between blocks, sparse blocks and censoring can all
+affect coverage. Check it for your sampling design, and try several block
+sizes and origins, before relying on the interval. This is not the
+generalised spatial bootstrap of Lahiri and Zhu (2006).
 }
 \references{
 Lahiri, S. N. and Zhu, J. (2006). Resampling methods for spatial regression

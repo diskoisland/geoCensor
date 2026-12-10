@@ -40,3 +40,10 @@
 
 # GitHub case-study pages and their reproduction script are separate documentation.
 ^docs$
+
+# Local credential files and repository security policy are not package payloads.
+^\.env$
+^\.env\..*$
+^\.Renviron$
+^\.Renviron\..*$
+^SECURITY\.md$

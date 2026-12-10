@@ -2,35 +2,45 @@
 % Please edit documentation in R/build_metals_wide.r
 \name{build_metals_wide}
 \alias{build_metals_wide}
-\title{Build a wide table of metals (mg/kg) using substitution for censoring}
+\title{Wide table of several elements, with substituted nondetects}
 \usage{
 build_metals_wide(chem_df, elements, lod_factor = 0.5, suffix = "_mgkg")
 }
 \arguments{
-\item{chem_df}{Chemistry long table (lab_id, species, unit, qvalue, and
-optional qualifier).}
+\item{chem_df}{Long chemistry table with \code{lab_id}, \code{species}, \code{unit},
+\code{qvalue} and, optionally, \code{qualifier}.}
 
-\item{elements}{Character vector of element symbols to include.}
+\item{elements}{Element symbols to include.}
 
-\item{lod_factor}{Factor for left-censored substitution (default LOD/2).}
+\item{lod_factor}{Fraction of the reporting limit used for nondetects,
+greater than 0 and at most 1. Default 0.5.}
 
-\item{suffix}{Suffix for column names (default "_mgkg").}
+\item{suffix}{Added to each element's column name. Default \code{"_mgkg"}.}
 }
 \value{
-Wide data frame: one row per lab_id, one column per element (mg/kg),
-with a \code{validation_summary} attribute counting usable and excluded rows.
-Excluded input rows produce a warning and missing concentrations.
+A wide data frame with one row per \code{lab_id} and one column per
+element. A \code{validation_summary} attribute counts usable and excluded
+rows. Excluded rows give \code{NA} and a warning. A sample with two results
+for the same element is an error; pick one per sample first.
 }
 \description{
-Censoring is parsed with \code{\link[=parse_usgs_q]{parse_usgs_q()}}, so left/right censoring encoded via
-negative qvalues, the \code{.1111} upper-limit suffix, \strong{or} the \code{L}/\code{<}/\code{G}/\code{>}
-qualifier are all handled consistently with the maximum-likelihood path.
-Left-censored values are substituted at \code{lod_factor} times the detection limit,
-right-censored values at the upper limit, and detections kept as reported.
-Concentrations are converted to mg/kg from the native reporting unit
-(ppm, mg/kg, ppb, ug/kg, micro-symbol equivalents, pct, percent, or \%).
-Other units are set to \code{NA}. Duplicate sample/element pairs raise an error.
-Rounded summary upper-limit recovery uses the same known-method and coding
-guard as \code{\link[=build_element]{build_element()}}. Inspect its long observations for row-level
-\code{summary_recovery_status} before widening.
+Builds one row per sample and one column per element, in mg/kg, for
+methods that need a complete table (such as correlations or PCA). Unlike the
+censored fits, this \strong{substitutes} values for censored results:
+\itemize{
+\item a nondetect becomes \code{lod_factor} times its reporting limit (half the
+limit by default);
+\item an over-range value becomes its upper limit;
+\item an exact value is kept as reported.
+}
+}
+\details{
+Censoring is read with \code{\link[=parse_usgs_q]{parse_usgs_q()}}, so negative values, the \code{.1111}
+suffix and the \code{L}, \code{<}, \code{G} and \code{>} qualifiers are handled exactly as in
+the maximum-likelihood functions. The same upper-limit recovery from
+\code{summary} as in \code{\link[=build_element]{build_element()}} is applied; check \code{summary_recovery_status}
+there, per row, before widening.
+
+Values are converted to mg/kg from ppm, mg/kg, ppb, ug/kg (including
+micro-sign spellings), pct, percent or \%. Other units give \code{NA}.
 }
