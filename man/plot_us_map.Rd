@@ -33,3 +33,10 @@ A ggplot object (drawn with the usmap package).
 \description{
 Colours each US state by its geometric mean, on a log scale.
 }
+\examples{
+# Synthetic values in ug/kg, supplied only to demonstrate the map.
+state_fit <- data.frame(state = c("CA", "NV", "UT"),
+                        geomean = c(75, 100, 125))
+plot_us_map(state_fit, unit_label = "ug kg^-1",
+            title = "Synthetic Ag map: not observed state concentrations")
+}

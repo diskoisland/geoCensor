@@ -28,6 +28,17 @@
 #'   element. A `validation_summary` attribute counts usable and excluded
 #'   rows. Excluded rows give `NA` and a warning. A sample with two results
 #'   for the same element is an error; pick one per sample first.
+#' @examples
+#' chemistry <- data.frame(
+#'   lab_id = rep(c("001", "002"), each = 2),
+#'   species = rep(c("Ag", "Pb"), 2), unit = "ppm",
+#'   qvalue = c("0.12", "15", "-0.05", "20")
+#' )
+#' # This helper deliberately substitutes half the limit for a nondetect.
+#' wide <- build_metals_wide(chemistry, elements = c("Ag", "Pb"), lod_factor = 0.5)
+#' wide
+#' attr(wide, "validation_summary")
+#' chemistry$qvalue  # Original reporting codes remain unchanged.
 #' @export
 build_metals_wide <- function(chem_df,
                               elements,
@@ -100,6 +111,19 @@ build_metals_wide <- function(chem_df,
 #'
 #' @return The wide table with the location columns added. Nondetects are
 #'   substituted, as in [build_metals_wide()].
+#' @examples
+#' # Synthetic chemistry and locations, not field observations.
+#' chemistry <- data.frame(
+#'   lab_id = rep(c("001", "002"), each = 2),
+#'   species = rep(c("Ag", "Pb"), 2), unit = "ppm",
+#'   qvalue = c("0.12", "15", "-0.05", "20")
+#' )
+#' metadata <- data.frame(
+#'   lab_id = c("001", "002"), state = c("NV", "UT"),
+#'   lat_wgs84 = c(38.5, 39.0), long_wgs84 = c(-116, -111)
+#' )
+#' build_ag_metals_state(chemistry, metadata, elements = c("Ag", "Pb"),
+#'                       state = "Nevada")
 #' @export
 build_ag_metals_state <- function(chem_df,
                                   main_df,

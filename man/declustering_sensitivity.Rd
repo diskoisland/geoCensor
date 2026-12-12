@@ -250,6 +250,26 @@ detect sample-support differences that weren't recorded, or anything about
 unsampled ground.
 }
 
+\examples{
+# Synthetic concentrations and projected coordinates; one sampling medium.
+z <- data.frame(
+  detected_val = exp(seq(log(0.03), log(0.5), length.out = 24)),
+  left_cen = FALSE, left_limit = NA_real_,
+  right_cen = FALSE, right_limit = NA_real_,
+  x_m = c(rep(0, 12), seq(20000, 240000, length.out = 12)),
+  y_m = rep(c(0, 5000), 12), amethod = "MS_HF_UT"
+)
+z$detected_val[1:3] <- NA_real_
+z$left_cen[1:3] <- TRUE
+z$left_limit[1:3] <- 0.05
+review <- declustering_sensitivity(
+  z, cell_sizes = c(10000, 20000), x_col = "x_m", y_col = "y_m",
+  n_offsets = 2
+)
+review[c("cell_size", "geomean", "weighted_exact_fraction",
+         "declustering_review_status")]
+# Weighted confidence limits remain unavailable.
+}
 \references{
 Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }

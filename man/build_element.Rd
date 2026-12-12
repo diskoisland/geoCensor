@@ -20,3 +20,12 @@ The same columns as \code{\link[=build_ag_from_chem]{build_ag_from_chem()}}.
 The same as \code{\link[=build_ag_from_chem]{build_ag_from_chem()}}, under a name that doesn't suggest
 silver.
 }
+\examples{
+chemistry <- data.frame(
+  lab_id = c("001", "002", "003"), species = c("Pb", "Pb", "Ag"),
+  qvalue = c("15", "-2", "0.1"), unit = "ppm"
+)
+lead <- build_element(chemistry, element = "Pb")
+# Values and censoring limits are now in ug/kg; no substitution is used.
+lead[c("lab_id", "detected_val", "left_limit", "value_unit")]
+}

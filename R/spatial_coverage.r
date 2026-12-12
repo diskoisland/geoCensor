@@ -19,6 +19,14 @@
 #' a wider spread. `bbox_area_deg2` helps spot very narrow footprints but is not
 #' a land area. For projected, origin-averaged cells, use
 #' [spatial_cell_weights()] or [declustering_sensitivity()].
+#' @examples
+#' # Fictional locations illustrate the coverage summary, not state estimates.
+#' locations <- data.frame(
+#'   state = rep(c("NV", "UT"), each = 3),
+#'   lat_wgs84 = c(38, 38.1, 40, 38, 39, NA_real_),
+#'   long_wgs84 = c(-117, -117.1, -115, -112, -111, -111)
+#' )
+#' spatial_coverage_by_state(locations, grid_deg = 0.5)
 #' @export
 spatial_coverage_by_state <- function(df,
                                       state_col = "state",

@@ -40,6 +40,20 @@ leverage as any Spearman coefficient. Records are resampled individually,
 ignoring spatial clustering; \code{\link[=spatial_rank_correlations]{spatial_rank_correlations()}} provides
 spatially weighted coefficients and whole-cell intervals.
 }
+\examples{
+# Synthetic numerical pairs; no censoring replacements are made here.
+set.seed(42)
+ag <- exp(stats::rnorm(60, -2, 0.6))
+x <- data.frame(
+  Ag_mgkg = ag,
+  Cu_mgkg = 10 * ag + stats::runif(60, 0, 0.5),
+  Pb_mgkg = exp(stats::rnorm(60, 1, 0.5))
+)
+x$Cu_mgkg[1:2] <- NA_real_
+# Few resamples keep this illustration quick; rows are resampled individually.
+robust_corr_vs_Ag(x, metals = c("Cu_mgkg", "Pb_mgkg"),
+                  n_boot = 49, min_pairs = 50)
+}
 \seealso{
 \code{\link[=robust_cor_table]{robust_cor_table()}}, \code{\link[=spatial_rank_correlations]{spatial_rank_correlations()}}
 }

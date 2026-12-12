@@ -107,6 +107,7 @@ inp <- structure(list(x = x, s = 0.1 * x, status = matrix("exact", nrow(x), ncol
                       error_fraction = setNames(rep(0.1, 5), colnames(x))),
                  class = "geocensor_pmf_inputs")
 tuned <- pmf_tune_uncertainty(inp, p = 2, n_starts = 2)
+print(tuned)
 round(tuned$inputs$error_fraction, 2)
 }
 }

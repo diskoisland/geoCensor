@@ -59,6 +59,20 @@
 #' Check overlap before interpreting method-stratified estimates.
 #' @seealso [analyze_elements()], [sampling_support_audit()],
 #'   [declustering_sensitivity()]
+#' @examples
+#' # Synthetic records: method labels do not certify analytical equivalence.
+#' z <- data.frame(
+#'   species = "Ag", amethod = rep(c("MS_HF_UT", "AES_HF"), each = 6),
+#'   detected_val = seq(0.05, 0.6, by = 0.05),
+#'   left_cen = FALSE, left_limit = NA_real_,
+#'   right_cen = FALSE, right_limit = NA_real_,
+#'   x_m = rep(c(0, 5000, 20000, 25000, 40000, 45000), 2),
+#'   y_m = rep(c(0, 5000), 6)
+#' )
+#' overlap <- method_spatial_overlap(z, cell_sizes = c(10000, 20000),
+#'   x_col = "x_m", y_col = "y_m", n_offsets = 2)
+#' overlap$support
+#' overlap$pairs
 #' @export
 method_spatial_overlap <- function(df, cell_sizes, x_col, y_col,
                                    n_offsets = 2, method_col = "amethod") {

@@ -77,6 +77,23 @@
 #' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
 #' U.S. Environmental Protection Agency, 2014.
 #' @seealso [pmf()]
+#' @examples
+#' # Six synthetic samples: the first Ag report is <0.05 mg/kg.
+#' cohort <- data.frame(
+#'   record_id = paste0("demo", 1:6), medium = "soil",
+#'   target = c(0.05, 0.08, 0.10, 0.12, 0.15, 0.20),
+#'   target_status = c("left", rep("exact", 5))
+#' )
+#' pairs <- data.frame(
+#'   record_id = rep(cohort$record_id, each = 2), element = rep(c("Cu", "Pb"), 6),
+#'   value = c(10, 8, 12, 9, 15, 11, 18, 14, 22, 17, 30, 21), status = "exact"
+#' )
+#' inputs <- pmf_inputs(cohort, pairs, elements = c("Cu", "Pb"),
+#'                      mdl = c(Ag = 0.05, Cu = 1, Pb = 1), censored = "interval")
+#' inputs$status
+#' # The nondetect remains an interval; x's starting placeholder is not a measurement.
+#' inputs$limits$lower[1, ]
+#' inputs$limits$upper[1, ]
 #' @export
 pmf_inputs <- function(cohort, pairs, medium = NULL, min_exact_fraction = 0.99,
                        elements = NULL, target_name = "Ag", error_fraction = 0.10,
@@ -826,6 +843,7 @@ print.geocensor_pmf <- function(x, ...) {
 #' inp <- list(x = x, s = 0.1 * x + 0.01)
 #' fit <- pmf(inp$x, inp$s, p = 2, n_starts = 2)
 #' bs <- pmf_bootstrap(inp, fit, xy, cell_size = 40000, n_boot = 20)
+#' print(bs)
 #' bs$mapping
 #' subset(bs$summary, element == "Ag")
 #' }
@@ -1025,7 +1043,9 @@ print.geocensor_pmf_bootstrap <- function(x, ...) {
 #' fit <- pmf(inp$x, inp$s, p = 2, n_starts = 2)
 #' ore <- rownames(fit$profiles)[which.max(fit$profiles[, "Pb"])]
 #' # pinning Ag in the ore factor should cost a lot of Q
-#' pmf_constrained(inp, fit, zero = stats::setNames(list("Ag"), ore))$dQ_percent
+#' pinned <- pmf_constrained(inp, fit, zero = stats::setNames(list("Ag"), ore))
+#' print(pinned)
+#' pinned$dQ_percent
 #' @export
 pmf_constrained <- function(inputs, fit, zero, max_iter = 2000L, tol = 1e-8) {
   if (!inherits(fit, "geocensor_pmf")) stop("fit must be a pmf() result", call. = FALSE)
@@ -1185,6 +1205,7 @@ print.geocensor_pmf_constrained <- function(x, ...) {
 #'                       error_fraction = setNames(rep(0.1, 5), colnames(x))),
 #'                  class = "geocensor_pmf_inputs")
 #' tuned <- pmf_tune_uncertainty(inp, p = 2, n_starts = 2)
+#' print(tuned)
 #' round(tuned$inputs$error_fraction, 2)
 #' }
 #' @export
@@ -1442,6 +1463,7 @@ print.geocensor_pmf_tuning <- function(x, ...) {
 #' x <- G %*% F * exp(rnorm(n * 6, 0, 0.1))
 #' rownames(x) <- xy$record_id
 #' cv <- pmf_cv(list(x = x, s = 0.1 * x), xy, p = 1:3, folds = 4, cell_size = 50000)
+#' print(cv)
 #' cv$summary
 #' }
 #' @export

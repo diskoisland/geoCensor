@@ -43,3 +43,17 @@ arithmetic stable; they don't make the estimate reliable.
 Confidence limits assume independent samples from a lognormal distribution.
 They don't account for spatial dependence or preferential sampling.
 }
+\examples{
+# Synthetic concentrations and reporting bounds, in ug/kg.
+x <- data.frame(
+  detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+  left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+  left_limit = c(20, 30, rep(NA_real_, 8)),
+  right_cen = c(rep(FALSE, 9), TRUE),
+  right_limit = c(rep(NA_real_, 9), 500),
+  amethod = "MS_HF_UT"
+)
+fit <- fit_lognorm_with_quants(x, probs = c(0.1, 0.5, 0.9))
+fit[c("method", "n_total", "geomean", "p10", "median", "p90")]
+# These fitted concentrations are in mg/kg; input bounds were not substituted.
+}

@@ -39,3 +39,15 @@ metadata) and reported in a warning. Repeated \code{lab_id} values in the
 chemistry are also kept, with a warning to check that they really are
 separate samples.
 }
+\examples{
+chemistry <- data.frame(lab_id = c("0002", "0001"),
+                        detected_val = c(0.2, 0.1))
+metadata <- data.frame(
+  lab_id = c("0001", "0002"), state = c("NV", "UT"),
+  lat_wgs84 = c(38.5, 39.0), long_wgs84 = c(-116, -111)
+)
+joined <- join_soil_main(chemistry, metadata,
+  extra_cols = c("state", "lat_wgs84", "long_wgs84"))
+joined  # The chemistry row order is preserved.
+attr(joined, "join_audit")
+}

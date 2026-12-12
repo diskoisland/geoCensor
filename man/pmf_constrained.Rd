@@ -71,7 +71,9 @@ inp <- list(x = x, s = 0.1 * x + 0.01)
 fit <- pmf(inp$x, inp$s, p = 2, n_starts = 2)
 ore <- rownames(fit$profiles)[which.max(fit$profiles[, "Pb"])]
 # pinning Ag in the ore factor should cost a lot of Q
-pmf_constrained(inp, fit, zero = stats::setNames(list("Ag"), ore))$dQ_percent
+pinned <- pmf_constrained(inp, fit, zero = stats::setNames(list("Ag"), ore))
+print(pinned)
+pinned$dQ_percent
 }
 \references{
 Paatero, P.; Hopke, P. K. Rotational tools for factor analytic models.

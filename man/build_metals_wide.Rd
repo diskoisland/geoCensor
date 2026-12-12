@@ -44,3 +44,15 @@ there, per row, before widening.
 Values are converted to mg/kg from ppm, mg/kg, ppb, ug/kg (including
 micro-sign spellings), pct, percent or \%. Other units give \code{NA}.
 }
+\examples{
+chemistry <- data.frame(
+  lab_id = rep(c("001", "002"), each = 2),
+  species = rep(c("Ag", "Pb"), 2), unit = "ppm",
+  qvalue = c("0.12", "15", "-0.05", "20")
+)
+# This helper deliberately substitutes half the limit for a nondetect.
+wide <- build_metals_wide(chemistry, elements = c("Ag", "Pb"), lod_factor = 0.5)
+wide
+attr(wide, "validation_summary")
+chemistry$qvalue  # Original reporting codes remain unchanged.
+}

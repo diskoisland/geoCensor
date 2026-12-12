@@ -7,6 +7,8 @@
 #'
 #' @return Two-letter codes. Blanks, unrecognised names, and places that
 #'   aren't one of the 50 states (DC and territories included) become `NA`.
+#' @examples
+#' norm_state(c("Nevada", " id ", "new mexico", "", NA, "unknown"))
 #' @export
 norm_state <- function(x) {
   x <- as.character(x)

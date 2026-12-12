@@ -53,6 +53,22 @@
 #' Lahiri, S. N. and Zhu, J. (2006). Resampling methods for spatial regression
 #' models under a class of stochastic designs. Annals of Statistics 34, 1774-1813.
 #' \doi{10.1214/009053606000000551}
+#' @examples
+#' # Independent synthetic responses on an illustrative metre grid.
+#' set.seed(6)
+#' xy <- expand.grid(x_m = (0:7) * 10000, y_m = (0:7) * 10000)
+#' value <- rlnorm(nrow(xy), log(0.1), 0.5)
+#' left <- value < 0.06
+#' samples <- data.frame(
+#'   xy, detected_val = ifelse(left, NA_real_, value), left_cen = left,
+#'   left_limit = ifelse(left, 0.06, NA_real_),
+#'   right_cen = FALSE, right_limit = NA_real_
+#' )
+#' trial <- spatial_block_bootstrap(samples, "x_m", "y_m", cell_size = 10000,
+#'                                  block_size = 20000, n_boot = 99, n_offsets = 2,
+#'                                  min_blocks = 4, seed = 1L)
+#' trial$summary
+#' # This is a small experimental demonstration, not validated interval coverage.
 #' @export
 spatial_block_bootstrap <- function(df, x_col, y_col, cell_size, block_size,
                                      n_boot = 199, conf_level = 0.95, n_offsets = 10,

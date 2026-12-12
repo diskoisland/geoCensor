@@ -20,6 +20,20 @@
 #'
 #'   Only the known columns that are present in the file are given fixed
 #'   types; any others are read with R's default guessing.
+#' @examples
+#' metadata_file <- tempfile(fileext = ".csv")
+#' metadata <- data.frame(
+#'   lab_id = c("0001", "0002"), state = c("nevada", "Utah"),
+#'   country = c(" United States ", "United States"),
+#'   lat_wgs84 = c(38.5, 39.0), long_wgs84 = c(-116, -111),
+#'   date_collect = c("06/01/2020", "07/02/2020"),
+#'   date_submitted = c("06/15/2020", "07/15/2020"),
+#'   depth = c("0-5 cm", "10 cm")
+#' )
+#' utils::write.csv(metadata, metadata_file, row.names = FALSE)
+#' main <- read_clean_main(metadata_file)
+#' main[c("lab_id", "state", "date_collect", "depth_num", "depth_unit")]
+#' unlink(metadata_file)
 #' @export
 read_clean_main <- function(main_csv) {
   ct <- readr::cols(

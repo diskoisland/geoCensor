@@ -123,6 +123,7 @@ rownames(x) <- xy$record_id
 inp <- list(x = x, s = 0.1 * x + 0.01)
 fit <- pmf(inp$x, inp$s, p = 2, n_starts = 2)
 bs <- pmf_bootstrap(inp, fit, xy, cell_size = 40000, n_boot = 20)
+print(bs)
 bs$mapping
 subset(bs$summary, element == "Ag")
 }

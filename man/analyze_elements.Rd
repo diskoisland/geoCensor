@@ -164,3 +164,19 @@ rows. Group names must not clash with the eight audit columns or with
 None of the optional tables changes the estimates, picks a method or alters
 the declustering weights.
 }
+\examples{
+# Fictional soil chemistry in ppm; model outputs are converted to ug/kg.
+metadata <- data.frame(lab_id = sprintf("s\%02d", 1:12),
+  x_m = rep(c(0, 10000, 20000, 30000), each = 3),
+  y_m = rep(c(0, 5000, 10000), 4))
+chemistry <- data.frame(
+  lab_id = rep(metadata$lab_id, 2), species = rep(c("Ag", "Cu"), each = 12),
+  unit = "ppm", amethod = "MS_HF_UT",
+  qvalue = as.character(c(-0.03, -0.03, 0.04, 0.05, 0.07, 0.09,
+    0.12, 0.15, 0.2, 0.3, 0.5, 0.7, seq(5, 60, by = 5)))
+)
+result <- analyze_elements(chemistry, main_df = metadata,
+  cell_sizes = c(10000, 20000), x_col = "x_m", y_col = "y_m", n_offsets = 2)
+result$estimates[c("element", "n_total", "n_left", "geomean")]
+result$declustering[c("element", "cell_size", "geomean")]
+}

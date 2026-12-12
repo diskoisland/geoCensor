@@ -9,6 +9,13 @@
 #'
 #' @return A ggplot object. The axis label always says "Silver", whatever the
 #'   element.
+#' @examples
+#' # Synthetic concentrations and intervals, not measured state estimates.
+#' state_fit <- data.frame(
+#'   state = c("CA", "NV", "UT"), geomean = c(75, 100, 125),
+#'   ci_low = c(60, 80, 100), ci_high = c(95, 125, 155)
+#' )
+#' plot_ranked_bar(state_fit, title = "Synthetic Ag demonstration")
 #' @export
 plot_ranked_bar <- function(mle_state_df,
                             unit_label = "ug kg^-1",
@@ -48,6 +55,12 @@ plot_ranked_bar <- function(mle_state_df,
 #'   `medium_label`.
 #'
 #' @return A ggplot object (drawn with the usmap package).
+#' @examples
+#' # Synthetic values in ug/kg, supplied only to demonstrate the map.
+#' state_fit <- data.frame(state = c("CA", "NV", "UT"),
+#'                         geomean = c(75, 100, 125))
+#' plot_us_map(state_fit, unit_label = "ug kg^-1",
+#'             title = "Synthetic Ag map: not observed state concentrations")
 #' @export
 plot_us_map <- function(mle_state_df,
                         unit_label = "ug kg^-1",
@@ -92,6 +105,18 @@ plot_us_map <- function(mle_state_df,
 #' @return A ggplot object. It is an error if no sample in the state reaches
 #'   the threshold. The colour legend always says "Ag", whatever
 #'   `value_col` is.
+#' @examples
+#' if (requireNamespace("maps", quietly = TRUE)) {
+#'   # Fictional Nevada points; these are not locations of known anomalies.
+#'   samples <- data.frame(
+#'     state = "NV", long_wgs84 = c(-118, -117, -116, -115),
+#'     lat_wgs84 = c(39, 40, 38, 37), Ag_mgkg = c(0.2, 1, 3, 5)
+#'   )
+#'   state_hotspot_map(samples, "Nevada", thr_min = 1,
+#'                     title = "Synthetic Nevada points")
+#' } else {
+#'   message("The optional maps package is needed for the state outline.")
+#' }
 #' @export
 state_hotspot_map <- function(df,
                               state,

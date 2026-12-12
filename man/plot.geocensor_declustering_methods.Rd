@@ -22,3 +22,18 @@ Percentiles show their censored bounds as a band.
 \description{
 Plot a declustering method comparison
 }
+\examples{
+if (requireNamespace("sf", quietly = TRUE)) {
+  # Synthetic clustered locations in projected metres, with numerical values.
+  set.seed(7)
+  cohort <- data.frame(record_id = seq_len(24), medium = "soil",
+    x_m = c(stats::runif(16, 0, 10000), stats::runif(8, 20000, 100000)),
+    y_m = c(stats::runif(16, 0, 10000), stats::runif(8, 20000, 100000)),
+    detected_val = exp(seq(log(0.05), log(0.4), length.out = 24)),
+    left_cen = FALSE, left_limit = NA_real_,
+    right_cen = FALSE, right_limit = NA_real_)
+  comparison <- declustering_method_sensitivity(cohort,
+    cell_sizes = c(10000, 20000), probs = 0.5)
+  plot(comparison, statistics = "geomean")
+}
+}

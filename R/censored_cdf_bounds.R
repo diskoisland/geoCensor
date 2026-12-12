@@ -43,6 +43,21 @@
 #' @seealso [plot_censored_cdf_bounds()], [declustering_sensitivity()]
 #' @references
 #' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
+#' @examples
+#' # Synthetic exact values, one nondetect and one over-range result, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(40, 80, 120, NA, NA),
+#'   left_cen = c(FALSE, FALSE, FALSE, TRUE, FALSE),
+#'   left_limit = c(NA, NA, NA, 100, NA),
+#'   right_cen = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+#'   right_limit = c(NA, NA, NA, NA, 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' x$weight <- c(1, 1, 2, 1, 1)
+#' bounds <- censored_cdf_bounds(x, thresholds = c(25, 50, 100, 200, 1000),
+#'                               weight_col = "weight")
+#' bounds$cdf
+#' bounds$support[c("n_total", "n_exact", "n_left", "n_right", "weighted")]
 #' @export
 censored_cdf_bounds <- function(df, thresholds, weight_col = NULL,
     col_detected = "detected_val", col_left_flag = "left_cen",
@@ -127,6 +142,19 @@ censored_cdf_bounds <- function(df, thresholds, weight_col = NULL,
 #' The caption reports the analytical-method review counts. Results saved by
 #' older versions lack these counts; the caption then says the method
 #' information is unavailable rather than guessing.
+#' @examples
+#' # Synthetic exact values, one nondetect and one over-range result, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(40, 80, 120, NA, NA),
+#'   left_cen = c(FALSE, FALSE, FALSE, TRUE, FALSE),
+#'   left_limit = c(NA, NA, NA, 100, NA),
+#'   right_cen = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+#'   right_limit = c(NA, NA, NA, NA, 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' bounds <- censored_cdf_bounds(x, thresholds = c(25, 50, 100, 200, 1000))
+#' plot_censored_cdf_bounds(bounds, unit_label = "ug/kg",
+#'                          title = "Synthetic soil records")
 #' @export
 plot_censored_cdf_bounds <- function(bounds, unit_label = "ug/kg",
     title = "Empirical CDF censoring bounds") {

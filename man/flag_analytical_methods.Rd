@@ -54,6 +54,16 @@ they are.
 Nothing is filtered or changed. Passing the count-based checks of
 \code{\link[=flag_estimate_information]{flag_estimate_information()}} doesn't resolve a method concern.
 }
+\examples{
+# Synthetic reports retain their recorded method labels.
+reports <- data.frame(
+  amethod = c("ES_SQ", "MS_HF_UT", "UNKNOWN", NA, " es_h2o_p "),
+  qvalue = c("0.1", "0.2", "0.3", "0.4", "0.5")
+)
+review <- flag_analytical_methods(reports)
+review[c("amethod", "method_review_status", "review_semiquantitative")]
+# An unreviewed method is not certified quantitative by this check.
+}
 \references{
 USGS Data Series 759, analytical-method code definitions:
 \url{https://pubs.usgs.gov/ds/759/contents/DS759_pamphlet.pdf}.

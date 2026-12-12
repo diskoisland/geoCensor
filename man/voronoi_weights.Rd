@@ -81,10 +81,13 @@ if (requireNamespace("sf", quietly = TRUE)) {
     x_m = c(runif(50, 0, 10000), runif(10, 0, 100000)),
     y_m = c(runif(50, 0, 10000), runif(10, 0, 100000)))
   v <- voronoi_weights(x, max_radius = 20000)
+  print(v)
   v$summary
   # the 10 spread-out records carry most of the weight; the 50 clustered
   # in one corner share what their small patch of ground is worth
   tapply(v$weights$weight, rep(c("cluster", "spread"), c(50, 10)), sum)
+} else {
+  message("Install optional package sf to run the Voronoi weighting example.")
 }
 }
 \references{

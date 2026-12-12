@@ -144,19 +144,23 @@ samples that fall there.
 }
 \examples{
 \donttest{
+set.seed(1)
+n <- 400
+xy <- data.frame(x_m = runif(n, 0, 5e5), y_m = runif(n, 0, 5e5))
+east <- xy$x_m / 5e5
+x <- cbind(Ag = exp(rnorm(n) + 2 * east), Cd = exp(rnorm(n) + 2 * east),
+           Fe = exp(rnorm(n)), Ti = exp(rnorm(n)), K = exp(rnorm(n)))
+method <- "classical"
 if (requireNamespace("robustbase", quietly = TRUE)) {
-  set.seed(1)
-  n <- 400
-  xy <- data.frame(x_m = runif(n, 0, 5e5), y_m = runif(n, 0, 5e5))
-  east <- xy$x_m / 5e5
-  x <- cbind(Ag = exp(rnorm(n) + 2 * east), Cd = exp(rnorm(n) + 2 * east),
-             Fe = exp(rnorm(n)), Ti = exp(rnorm(n)), K = exp(rnorm(n)))
-  fit <- pca_coda(x)
-  pca_coda_map(fit, xy)$plot
-  pca_coda_map(fit, xy, value = "distance", cell_size = 50000)$plot
-  pca_coda_map(fit, xy, value = "residual", element = c("Ag", "Cd"),
-               n_components = 1, cell_size = 50000)$plot
+  method <- "robust"
+} else {
+  message("Using classical PCA; install robustbase to also try the robust fit.")
 }
+fit <- pca_coda(x, method = method)
+pca_coda_map(fit, xy)$plot
+pca_coda_map(fit, xy, value = "distance", cell_size = 50000)$plot
+pca_coda_map(fit, xy, value = "residual", element = c("Ag", "Cd"),
+             n_components = 1, cell_size = 50000)$plot
 }
 }
 \seealso{

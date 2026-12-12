@@ -75,6 +75,23 @@ A nondetect is stored as the interval (0, limit). For the lognormal fit it is
 passed to \code{\link[survival:survreg]{survival::survreg()}} with an open lower end, the coding that
 every supported version of the survival package accepts.
 }
+\examples{
+# Synthetic concentrations and reporting bounds, in ug/kg.
+x <- data.frame(
+  detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+  left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+  left_limit = c(20, 30, rep(NA_real_, 8)),
+  right_cen = c(rep(FALSE, 9), TRUE),
+  right_limit = c(rep(NA_real_, 9), 500),
+  amethod = "MS_HF_UT"
+)
+fit_cen_lognorm(x)[c("method", "n_total", "n_left", "n_right", "geomean")]
+# All-nondetect data retain a missing estimate.
+all_nd <- data.frame(detected_val = NA_real_, left_cen = TRUE,
+  left_limit = rep(50, 6), right_cen = FALSE, right_limit = NA_real_,
+  amethod = "MS_HF_UT")
+fit_cen_lognorm(all_nd)[c("method", "n_total", "geomean")]
+}
 \references{
 Helsel, D. R. (1990). Less than obvious: Statistical treatment of data below
 the detection limit. \emph{Environmental Science & Technology}, 24(12),

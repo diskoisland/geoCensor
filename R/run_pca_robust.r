@@ -28,6 +28,19 @@
 #' At least two non-constant elements are needed.
 #' @seealso [pca_coda()] for compositional (log-ratio) PCA with an optional
 #'   robust fit.
+#' @examples
+#' # This function performs ordinary PCA on log10 values, despite its name.
+#' set.seed(12)
+#' x <- data.frame(
+#'   Ag = exp(stats::rnorm(60, -2, 0.5)),
+#'   Cu = exp(stats::rnorm(60, 3, 0.6)),
+#'   Pb = exp(stats::rnorm(60, 2, 0.4))
+#' )
+#' x$Cu[1:3] <- NA_real_
+#' fit <- run_pca_robust(x, metal_cols = c("Ag", "Cu", "Pb"),
+#'                       min_non_na = 40, min_complete = 40)
+#' fit$used_cols
+#' head(fit$scores)
 #' @export
 run_pca_robust <- function(df,
                            metal_cols,

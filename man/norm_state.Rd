@@ -17,3 +17,6 @@ aren't one of the 50 states (DC and territories included) become \code{NA}.
 Accepts full state names in any capitalisation, or two-letter codes, and
 returns upper-case postal codes.
 }
+\examples{
+norm_state(c("Nevada", " id ", "new mexico", "", NA, "unknown"))
+}

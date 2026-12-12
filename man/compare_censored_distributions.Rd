@@ -73,3 +73,18 @@ censoring codes, and a winning distribution doesn't settle method concerns,
 measurement precision or independence. No reporting-class bounds are
 inferred.
 }
+\examples{
+# Synthetic quantile grid, with low and high values retained as bounds.
+value <- stats::qlnorm(stats::ppoints(40), meanlog = log(100), sdlog = 0.6)
+left <- value < 50
+right <- value > 250
+x <- data.frame(
+  detected_val = ifelse(left | right, NA_real_, value),
+  left_cen = left, left_limit = ifelse(left, 50, NA_real_),
+  right_cen = right, right_limit = ifelse(right, 250, NA_real_),
+  amethod = "MS_HF_UT"
+)
+fits <- compare_censored_distributions(x)
+fits[c("distribution", "n_total", "AIC", "delta_AIC", "converged")]
+# An AIC ranking compares these candidates; it does not verify a population model.
+}

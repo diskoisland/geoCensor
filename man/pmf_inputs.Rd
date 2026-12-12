@@ -104,6 +104,24 @@ Signal-to-noise follows EPA PMF 5.0: the mean over samples of
 excluded and those between 0.5 and 1 treated as weak (see \code{weak} in
 \code{\link[=pmf]{pmf()}}).
 }
+\examples{
+# Six synthetic samples: the first Ag report is <0.05 mg/kg.
+cohort <- data.frame(
+  record_id = paste0("demo", 1:6), medium = "soil",
+  target = c(0.05, 0.08, 0.10, 0.12, 0.15, 0.20),
+  target_status = c("left", rep("exact", 5))
+)
+pairs <- data.frame(
+  record_id = rep(cohort$record_id, each = 2), element = rep(c("Cu", "Pb"), 6),
+  value = c(10, 8, 12, 9, 15, 11, 18, 14, 22, 17, 30, 21), status = "exact"
+)
+inputs <- pmf_inputs(cohort, pairs, elements = c("Cu", "Pb"),
+                     mdl = c(Ag = 0.05, Cu = 1, Pb = 1), censored = "interval")
+inputs$status
+# The nondetect remains an interval; x's starting placeholder is not a measurement.
+inputs$limits$lower[1, ]
+inputs$limits$upper[1, ]
+}
 \references{
 Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
 Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;

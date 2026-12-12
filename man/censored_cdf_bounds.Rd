@@ -70,6 +70,22 @@ Censored records with unusable limits are left out by the same rules as
 precise, so method concerns stay visible in \code{support} even when the bounds
 coincide. Semi-quantitative reporting classes are not turned into ranges.
 }
+\examples{
+# Synthetic exact values, one nondetect and one over-range result, in ug/kg.
+x <- data.frame(
+  detected_val = c(40, 80, 120, NA, NA),
+  left_cen = c(FALSE, FALSE, FALSE, TRUE, FALSE),
+  left_limit = c(NA, NA, NA, 100, NA),
+  right_cen = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+  right_limit = c(NA, NA, NA, NA, 500),
+  amethod = "MS_HF_UT"
+)
+x$weight <- c(1, 1, 2, 1, 1)
+bounds <- censored_cdf_bounds(x, thresholds = c(25, 50, 100, 200, 1000),
+                              weight_col = "weight")
+bounds$cdf
+bounds$support[c("n_total", "n_exact", "n_left", "n_right", "weighted")]
+}
 \references{
 Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }

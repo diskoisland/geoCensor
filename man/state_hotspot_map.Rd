@@ -28,3 +28,16 @@ the threshold. The colour legend always says "Ag", whatever
 Plots the samples in one state whose value is at or above a threshold,
 coloured on a log scale, inside the state outline.
 }
+\examples{
+if (requireNamespace("maps", quietly = TRUE)) {
+  # Fictional Nevada points; these are not locations of known anomalies.
+  samples <- data.frame(
+    state = "NV", long_wgs84 = c(-118, -117, -116, -115),
+    lat_wgs84 = c(39, 40, 38, 37), Ag_mgkg = c(0.2, 1, 3, 5)
+  )
+  state_hotspot_map(samples, "Nevada", thr_min = 1,
+                    title = "Synthetic Nevada points")
+} else {
+  message("The optional maps package is needed for the state outline.")
+}
+}

@@ -41,6 +41,15 @@
 #' @references
 #' USGS Data Series 759, analytical-method code definitions:
 #' \url{https://pubs.usgs.gov/ds/759/contents/DS759_pamphlet.pdf}.
+#' @examples
+#' # Synthetic reports retain their recorded method labels.
+#' reports <- data.frame(
+#'   amethod = c("ES_SQ", "MS_HF_UT", "UNKNOWN", NA, " es_h2o_p "),
+#'   qvalue = c("0.1", "0.2", "0.3", "0.4", "0.5")
+#' )
+#' review <- flag_analytical_methods(reports)
+#' review[c("amethod", "method_review_status", "review_semiquantitative")]
+#' # An unreviewed method is not certified quantitative by this check.
 #' @export
 flag_analytical_methods <- function(df, method_col = "amethod") {
   if (!is.data.frame(df)) stop("df must be a data frame")

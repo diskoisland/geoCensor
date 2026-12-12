@@ -65,3 +65,14 @@ malformed summary).
 None of this certifies measurement quality. Semi-quantitative reporting
 classes are not turned into bounds.
 }
+\examples{
+chemistry <- data.frame(
+  lab_id = c("001", "002", "003"), species = "Ag",
+  qvalue = c("0.12", "-0.05", "10.1111"), unit = "ppm",
+  amethod = "MS_HF_UT"
+)
+silver <- build_ag_from_chem(chemistry)
+# Raw text is retained beside values and limits converted to ug/kg.
+silver[c("lab_id", "qvalue_raw", "detected_val", "left_limit",
+         "right_limit", "value_unit")]
+}

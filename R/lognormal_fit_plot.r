@@ -45,6 +45,17 @@ plot_censored_intervals <- function(df,
 #'   The confidence interval assumes independent samples and a lognormal
 #'   distribution.
 #' @return A ggplot object, with the method-review counts in its caption.
+#' @examples
+#' # Synthetic concentrations and reporting bounds, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+#'   left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+#'   left_limit = c(20, 30, rep(NA_real_, 8)),
+#'   right_cen = c(rep(FALSE, 9), TRUE),
+#'   right_limit = c(rep(NA_real_, 9), 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' plot_lognormal_fit(x, unit_label = "ug/kg", title = "Synthetic soil records")
 #' @export
 plot_lognormal_fit <- function(
     df,

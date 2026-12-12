@@ -30,3 +30,28 @@ element (anomalies coloured by status over all samples, with matching sites
 if given), and \code{report.html}, a single page summarising everything. Text is
 HTML-escaped; map filenames are made safe and unique within the folder.
 }
+\examples{
+if (requireNamespace("sf", quietly = TRUE)) {
+  # Synthetic positive concentrations and projected coordinates (metres).
+  set.seed(12)
+  n <- 80L
+  x <- cbind(Ag = rlnorm(n, log(0.1), 0.3), Cu = rlnorm(n, log(20), 0.3),
+             Pb = rlnorm(n, log(15), 0.3), Zn = rlnorm(n, log(60), 0.3))
+  rownames(x) <- paste0("demo", seq_len(n))
+  x[1:3, "Ag"] <- 20 * x[1:3, "Ag"]
+  coords <- data.frame(record_id = rownames(x), x_m = runif(n, 0, 30000),
+                       y_m = runif(n, 0, 30000), batch = rep(c("A", "B"), n / 2))
+  fit <- pca_coda(x, method = "classical")
+  report <- anomaly_report(fit, coords, element = "Ag", n_components = 0,
+                            batch = "batch", n_perm = 9, seed = 1L)
+  # Only this newly generated temporary directory is written and removed.
+  out <- tempfile("geocensor-report-")
+  paths <- write_anomaly_report(report, out,
+                               title = "Synthetic screening example", borders = FALSE)
+  basename(paths)
+  file.exists(file.path(out, "report.html"))
+  unlink(out, recursive = TRUE)
+} else {
+  message("The optional sf package is needed to create this spatial report.")
+}
+}

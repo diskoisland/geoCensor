@@ -61,3 +61,24 @@ changed.
 The results describe the records. They don't identify physical sites or
 certify that samples are comparable or independent.
 }
+\examples{
+example_dir <- tempfile("sampling_audit_")
+dir.create(example_dir)
+metadata_file <- file.path(example_dir, "main.csv")
+metadata <- data.frame(
+  lab_id = c("001", "002", "003"), state = "NV",
+  sample_source = "soil", depth = c("0-5 cm", "0-5 cm", "5-10 cm"),
+  x_m = c(" 0 ", "0", "1000"), y_m = c("0", "0", "1000")
+)
+utils::write.csv(metadata, metadata_file, row.names = FALSE)
+# Synthetic projected metres; no coordinate system is inferred by the audit.
+review <- audit_sampling_file(
+  metadata_file, file.path(example_dir, "audit"), group_cols = "state",
+  support_cols = c("sample_source", "depth"), x_col = "x_m", y_col = "y_m",
+  include_memberships = TRUE
+)
+review$audit$fields
+review$audit$coordinate_groups  # Shared positions are review groups, not sites.
+list.files(file.path(example_dir, "audit"))
+unlink(example_dir, recursive = TRUE)
+}

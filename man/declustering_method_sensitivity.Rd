@@ -94,6 +94,8 @@ if (requireNamespace("sf", quietly = TRUE)) {
     right_cen = FALSE, right_limit = NA_real_)
   d <- declustering_method_sensitivity(cohort, cell_sizes = c(10, 20, 40) * 1000)
   d
+} else {
+  message("Install optional package sf to run this declustering-method comparison.")
 }
 }
 \references{

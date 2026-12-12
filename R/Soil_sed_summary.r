@@ -9,6 +9,17 @@
 #'   and `right_limit`, in ug/kg.
 #'
 #' @return `df` with `val_sub_ugkg` and `val_sub_mgkg` added.
+#' @examples
+#' # Synthetic values in ug/kg: exact, left-censored and right-censored.
+#' x <- data.frame(
+#'   detected_val = c(100, NA, NA),
+#'   left_cen = c(FALSE, TRUE, FALSE), left_limit = c(NA, 50, NA),
+#'   right_cen = c(FALSE, FALSE, TRUE), right_limit = c(NA, NA, 1000)
+#' )
+#' quick_plot_values <- add_substitution(x)
+#' quick_plot_values[c("left_cen", "left_limit", "right_cen", "right_limit",
+#'                     "val_sub_ugkg", "val_sub_mgkg")]
+#' # The added values are substitutions; the original flags and bounds remain.
 #' @export
 add_substitution <- function(df) {
   df %>%
@@ -54,6 +65,19 @@ add_substitution <- function(df) {
 #'     isn't available.
 #'   * The analytical-method review columns, last; see [fit_cen_lognorm()] and
 #'     [flag_analytical_methods()].
+#' @examples
+#' # Synthetic concentrations and reporting bounds, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+#'   left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+#'   left_limit = c(20, 30, rep(NA_real_, 8)),
+#'   right_cen = c(rep(FALSE, 9), TRUE),
+#'   right_limit = c(rep(NA_real_, 9), 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' fit <- fit_lognorm_with_quants(x, probs = c(0.1, 0.5, 0.9))
+#' fit[c("method", "n_total", "geomean", "p10", "median", "p90")]
+#' # These fitted concentrations are in mg/kg; input bounds were not substituted.
 #' @export
 fit_lognorm_with_quants <- function(df, probs = c(0.1, 0.5, 0.9, 0.95, 0.99)) {
   if (!is.numeric(probs) || !length(probs) || any(!is.finite(probs)) ||

@@ -131,6 +131,7 @@ G <- cbind(rlnorm(n, 0, 0.4), rlnorm(n, -2, 1), rlnorm(n, -1, 0.8))
 x <- G \%*\% F * exp(rnorm(n * 6, 0, 0.1))
 rownames(x) <- xy$record_id
 cv <- pmf_cv(list(x = x, s = 0.1 * x), xy, p = 1:3, folds = 4, cell_size = 50000)
+print(cv)
 cv$summary
 }
 }

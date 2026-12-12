@@ -62,6 +62,22 @@
 #'
 #' Therneau, T. M. and Grambsch, P. M. (2000). *Modeling Survival Data:
 #' Extending the Cox Model*. Springer, New York.
+#' @examples
+#' # Synthetic concentrations and reporting bounds, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+#'   left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+#'   left_limit = c(20, 30, rep(NA_real_, 8)),
+#'   right_cen = c(rep(FALSE, 9), TRUE),
+#'   right_limit = c(rep(NA_real_, 9), 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' fit_cen_lognorm(x)[c("method", "n_total", "n_left", "n_right", "geomean")]
+#' # All-nondetect data retain a missing estimate.
+#' all_nd <- data.frame(detected_val = NA_real_, left_cen = TRUE,
+#'   left_limit = rep(50, 6), right_cen = FALSE, right_limit = NA_real_,
+#'   amethod = "MS_HF_UT")
+#' fit_cen_lognorm(all_nd)[c("method", "n_total", "geomean")]
 #' @export
 fit_cen_lognorm <- function(
     df,

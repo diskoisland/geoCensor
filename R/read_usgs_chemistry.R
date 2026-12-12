@@ -24,6 +24,17 @@
 #' interpret dates or judge analytical quality.
 #' @seealso [read_usgs_chemistry_select()] to read only some species,
 #'   [export_usgs_chemistry()], [build_ag_from_csv()], [analyze_elements()]
+#' @examples
+#' chemistry_file <- tempfile(fileext = ".csv")
+#' writeLines(c(
+#'   "lab_id,species,qvalue,unit,qualifier",
+#'   "0001,Ag,0.1200,ppm,",
+#'   "0002,Ag,0.50,ppm,L"
+#' ), chemistry_file)
+#' chemistry <- read_usgs_chemistry(chemistry_file)
+#' str(chemistry)  # Every column is text, including IDs and reported values.
+#' chemistry
+#' unlink(chemistry_file)
 #' @export
 read_usgs_chemistry <- function(chem_csv) {
   if (!is.character(chem_csv) || length(chem_csv) != 1L || is.na(chem_csv) ||

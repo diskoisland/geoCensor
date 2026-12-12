@@ -23,3 +23,17 @@ substituted, as in \code{\link[=build_metals_wide]{build_metals_wide()}}.
 Runs \code{\link[=build_metals_wide]{build_metals_wide()}}, joins \code{state}, \code{lat_wgs84} and \code{long_wgs84} from
 the sample metadata, and optionally keeps a single state.
 }
+\examples{
+# Synthetic chemistry and locations, not field observations.
+chemistry <- data.frame(
+  lab_id = rep(c("001", "002"), each = 2),
+  species = rep(c("Ag", "Pb"), 2), unit = "ppm",
+  qvalue = c("0.12", "15", "-0.05", "20")
+)
+metadata <- data.frame(
+  lab_id = c("001", "002"), state = c("NV", "UT"),
+  lat_wgs84 = c(38.5, 39.0), long_wgs84 = c(-116, -111)
+)
+build_ag_metals_state(chemistry, metadata, elements = c("Ag", "Pb"),
+                      state = "Nevada")
+}

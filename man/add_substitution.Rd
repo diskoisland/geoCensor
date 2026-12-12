@@ -19,3 +19,15 @@ reporting limit for a nondetect, the upper limit for an over-range value,
 and the measured value otherwise. Use the censored fits, not these columns,
 for estimates.
 }
+\examples{
+# Synthetic values in ug/kg: exact, left-censored and right-censored.
+x <- data.frame(
+  detected_val = c(100, NA, NA),
+  left_cen = c(FALSE, TRUE, FALSE), left_limit = c(NA, 50, NA),
+  right_cen = c(FALSE, FALSE, TRUE), right_limit = c(NA, NA, 1000)
+)
+quick_plot_values <- add_substitution(x)
+quick_plot_values[c("left_cen", "left_limit", "right_cen", "right_limit",
+                    "val_sub_ugkg", "val_sub_mgkg")]
+# The added values are substitutions; the original flags and bounds remain.
+}

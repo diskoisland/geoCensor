@@ -25,3 +25,11 @@ element.
 One point per state with its 95\% confidence interval, states ordered by
 geometric mean, on a log scale.
 }
+\examples{
+# Synthetic concentrations and intervals, not measured state estimates.
+state_fit <- data.frame(
+  state = c("CA", "NV", "UT"), geomean = c(75, 100, 125),
+  ci_low = c(60, 80, 100), ci_high = c(95, 125, 155)
+)
+plot_ranked_bar(state_fit, title = "Synthetic Ag demonstration")
+}

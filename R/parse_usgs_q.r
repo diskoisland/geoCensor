@@ -28,6 +28,13 @@
 #'   `invalid_value`, `unknown_qualifier`, `invalid_limit` (zero or negative),
 #'   `nonpositive_detection`, or `conflicting_qualifiers` (coded as both below
 #'   and above a limit). Usable records are `usable`.
+#' @examples
+#' # Synthetic reported values: exact, left-censored and right-censored.
+#' parsed <- parse_usgs_q(
+#'   c("0.12", "-0.05", "10.1111", "2", "0.5", "bad"),
+#'   qualifier = c(NA, NA, NA, "G", "L", NA)
+#' )
+#' parsed
 #' @export
 parse_usgs_q <- function(qvalue, qualifier = NULL) {
   q_chr <- stringr::str_trim(as.character(qvalue))

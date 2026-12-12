@@ -39,6 +39,14 @@
 #' @references
 #' Deutsch, C. V. (2015). Cell Declustering Parameter Selection.
 #' \url{https://geostatisticslessons.com/lessons/celldeclustering}
+#' @examples
+#' # Synthetic projected coordinates in metres, including a sampling cluster.
+#' samples <- data.frame(x_m = c(0, 0, 5000, 20000, 40000),
+#'                       y_m = c(0, 0, 5000, 0, 10000))
+#' w <- cell_declustering_weights(samples, "x_m", "y_m",
+#'                                cell_size = 10000, n_offsets = 2)
+#' data.frame(samples, weight = w)
+#' sum(w)
 #' @export
 cell_declustering_weights <- function(df, x_col, y_col, cell_size, n_offsets = 10) {
   .cell_declustering_grid(df, x_col, y_col, cell_size, n_offsets)$weights
@@ -323,6 +331,25 @@ cell_declustering_weights <- function(df, x_col, y_col, cell_size, n_offsets = 1
 #' unsampled ground.
 #' @references
 #' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
+#' @examples
+#' # Synthetic concentrations and projected coordinates; one sampling medium.
+#' z <- data.frame(
+#'   detected_val = exp(seq(log(0.03), log(0.5), length.out = 24)),
+#'   left_cen = FALSE, left_limit = NA_real_,
+#'   right_cen = FALSE, right_limit = NA_real_,
+#'   x_m = c(rep(0, 12), seq(20000, 240000, length.out = 12)),
+#'   y_m = rep(c(0, 5000), 12), amethod = "MS_HF_UT"
+#' )
+#' z$detected_val[1:3] <- NA_real_
+#' z$left_cen[1:3] <- TRUE
+#' z$left_limit[1:3] <- 0.05
+#' review <- declustering_sensitivity(
+#'   z, cell_sizes = c(10000, 20000), x_col = "x_m", y_col = "y_m",
+#'   n_offsets = 2
+#' )
+#' review[c("cell_size", "geomean", "weighted_exact_fraction",
+#'          "declustering_review_status")]
+#' # Weighted confidence limits remain unavailable.
 #' @export
 declustering_sensitivity <- function(df, cell_sizes, x_col, y_col, n_offsets = 10,
                                      review_thresholds = list(), project_col = NULL) {

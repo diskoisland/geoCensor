@@ -26,3 +26,15 @@ The chemistry records with the metadata columns added and a
 \description{
 Identical to \code{\link[=join_soil_main]{join_soil_main()}}.
 }
+\examples{
+chemistry <- data.frame(lab_id = c("S01", "S02"),
+                        qvalue = c("0.08", "-0.1"))
+metadata <- data.frame(
+  lab_id = c("S01", "S02"), state = c("WA", "OR"),
+  lat_wgs84 = c(45.8, 44.2), long_wgs84 = c(-122, -121)
+)
+joined <- join_sed_main(chemistry, metadata,
+  extra_cols = c("state", "lat_wgs84", "long_wgs84"))
+joined  # Joining metadata does not replace the original reporting codes.
+attr(joined, "join_audit")
+}

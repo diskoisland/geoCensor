@@ -51,6 +51,15 @@ Choose the cell size from the sampling spacing and the geology, not to
 minimise (or maximise) the resulting concentration estimate.
 \code{\link[=declustering_sensitivity]{declustering_sensitivity()}} shows how results change across cell sizes.
 }
+\examples{
+# Synthetic projected coordinates in metres, including a sampling cluster.
+samples <- data.frame(x_m = c(0, 0, 5000, 20000, 40000),
+                      y_m = c(0, 0, 5000, 0, 10000))
+w <- cell_declustering_weights(samples, "x_m", "y_m",
+                               cell_size = 10000, n_offsets = 2)
+data.frame(samples, weight = w)
+sum(w)
+}
 \references{
 Deutsch, C. V. (2015). Cell Declustering Parameter Selection.
 \url{https://geostatisticslessons.com/lessons/celldeclustering}

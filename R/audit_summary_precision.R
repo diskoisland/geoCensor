@@ -61,6 +61,15 @@
 #' nothing about accuracy, precision, sample or site identity, digestion
 #' recovery, independence or confidence-interval coverage, and it doesn't
 #' change how values are parsed or estimated elsewhere.
+#' @examples
+#' # Fictional source rows show rounding and a retained upper-limit code.
+#' reports <- data.frame(
+#'   qvalue = c("0.1", "10.11", "-0.2"), amethod = "MS_HF_UT",
+#'   summary = c("0.103,MS_HF_UT", "10.1111,MS_HF_UT", "-0.2,MS_HF_UT")
+#' )
+#' audit <- audit_summary_precision(reports)
+#' audit[c("qvalue", "summary_qvalue_candidate", "summary_precision_status")]
+#' # Candidates are review evidence; the original qvalue column is unchanged.
 #' @export
 audit_summary_precision <- function(df, value_col = "qvalue", method_col = "amethod",
                                     summary_col = "summary", qualifier_col = "qualifier") {

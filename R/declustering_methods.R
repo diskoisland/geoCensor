@@ -72,6 +72,8 @@
 #'     right_cen = FALSE, right_limit = NA_real_)
 #'   d <- declustering_method_sensitivity(cohort, cell_sizes = c(10, 20, 40) * 1000)
 #'   d
+#' } else {
+#'   message("Install optional package sf to run this declustering-method comparison.")
 #' }
 #' @references
 #' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
@@ -199,6 +201,20 @@ print.geocensor_declustering_methods <- function(x, ...) {
 #' @return A ggplot: each statistic against scale, one line per method, faceted
 #'   by statistic and medium, with the unweighted value as a dashed line.
 #'   Percentiles show their censored bounds as a band.
+#' @examples
+#' if (requireNamespace("sf", quietly = TRUE)) {
+#'   # Synthetic clustered locations in projected metres, with numerical values.
+#'   set.seed(7)
+#'   cohort <- data.frame(record_id = seq_len(24), medium = "soil",
+#'     x_m = c(stats::runif(16, 0, 10000), stats::runif(8, 20000, 100000)),
+#'     y_m = c(stats::runif(16, 0, 10000), stats::runif(8, 20000, 100000)),
+#'     detected_val = exp(seq(log(0.05), log(0.4), length.out = 24)),
+#'     left_cen = FALSE, left_limit = NA_real_,
+#'     right_cen = FALSE, right_limit = NA_real_)
+#'   comparison <- declustering_method_sensitivity(cohort,
+#'     cell_sizes = c(10000, 20000), probs = 0.5)
+#'   plot(comparison, statistics = "geomean")
+#' }
 #' @export
 plot.geocensor_declustering_methods <- function(x, statistics = NULL, ...) {
   pn <- paste0("P", formatC(100 * x$probs, format = "fg"))

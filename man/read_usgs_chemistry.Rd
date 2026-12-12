@@ -34,6 +34,18 @@ mangled as numbers. Reading as text avoids both.
 This function only reads. It doesn't select results, reconcile methods,
 interpret dates or judge analytical quality.
 }
+\examples{
+chemistry_file <- tempfile(fileext = ".csv")
+writeLines(c(
+  "lab_id,species,qvalue,unit,qualifier",
+  "0001,Ag,0.1200,ppm,",
+  "0002,Ag,0.50,ppm,L"
+), chemistry_file)
+chemistry <- read_usgs_chemistry(chemistry_file)
+str(chemistry)  # Every column is text, including IDs and reported values.
+chemistry
+unlink(chemistry_file)
+}
 \seealso{
 \code{\link[=read_usgs_chemistry_select]{read_usgs_chemistry_select()}} to read only some species,
 \code{\link[=export_usgs_chemistry]{export_usgs_chemistry()}}, \code{\link[=build_ag_from_csv]{build_ag_from_csv()}}, \code{\link[=analyze_elements]{analyze_elements()}}

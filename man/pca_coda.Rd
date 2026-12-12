@@ -117,6 +117,8 @@ head(classical$scores)
 if (requireNamespace("robustbase", quietly = TRUE)) {
   robust <- pca_coda(x, method = "robust", seed = 1L)
   robust
+} else {
+  message("Install optional package robustbase to also run the robust PCA example.")
 }
 }
 \references{

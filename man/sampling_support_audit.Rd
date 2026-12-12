@@ -89,3 +89,17 @@ coordinates never form a group together. \code{review_shared_position} is \code{
 for positions with more than one record and \code{NA} otherwise; a lone record is
 not thereby certified independent.
 }
+\examples{
+# Synthetic metadata: shared coordinates do not establish a shared field site.
+metadata <- data.frame(
+  lab_id = c("s001", "s002", "s003", "s004"), state = "NV",
+  depth = c("0-10 cm", "10-20 cm", "0-10 cm", NA),
+  mesh_size = c("<75 um", "<150 um", "<75 um", "<75 um"),
+  x_m = c(0, 0, 20000, NA_real_), y_m = c(0, 0, 10000, NA_real_)
+)
+audit <- sampling_support_audit(metadata, group_cols = "state",
+  x_col = "x_m", y_col = "y_m", include_memberships = TRUE)
+audit$fields
+audit$memberships[c("lab_id", "recorded_position_group",
+                    "n_records_at_position", "review_shared_position")]
+}

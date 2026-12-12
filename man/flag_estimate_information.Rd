@@ -42,3 +42,13 @@ or bias, so clearing them doesn't make an estimate valid. \code{n_exact} counts
 how values were coded, not how precise they are; for semi-quantitative
 methods see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
 }
+\examples{
+# Synthetic summary rows include a missing estimate rather than a zero.
+estimates <- data.frame(
+  example = c("many_exact", "few_exact", "no_estimate"),
+  n_total = c(30, 30, 0), n_left = c(2, 29, 0), n_right = 0,
+  geomean = c(0.12, 0.006, NA_real_)
+)
+review <- flag_estimate_information(estimates)
+review[c("example", "n_exact", "exact_fraction", "review_status")]
+}

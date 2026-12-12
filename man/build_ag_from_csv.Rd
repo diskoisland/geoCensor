@@ -25,3 +25,14 @@ Every column is read as text, so rare qualifiers, coded limits and
 identifier formatting survive. A malformed CSV stops before any chemistry
 is parsed.
 }
+\examples{
+chemistry_file <- tempfile(fileext = ".csv")
+writeLines(c(
+  "lab_id,species,qvalue,unit,amethod",
+  "0001,Ag,0.1200,ppm,MS_HF_UT",
+  "0002,Ag,-0.05,ppm,MS_HF_UT"
+), chemistry_file)
+silver <- build_ag_from_csv(chemistry_file)
+silver[c("lab_id", "qvalue_raw", "detected_val", "left_limit", "value_unit")]
+unlink(chemistry_file)
+}

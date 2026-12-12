@@ -165,6 +165,27 @@ site database records that commodity.
 sediments integrate their catchment, so the unit at the sample point is
 only a proxy for the rocks upstream.
 }
+\examples{
+if (requireNamespace("sf", quietly = TRUE)) {
+  # Synthetic positive concentrations and projected coordinates (metres).
+  set.seed(12)
+  n <- 80L
+  x <- cbind(Ag = rlnorm(n, log(0.1), 0.3), Cu = rlnorm(n, log(20), 0.3),
+             Pb = rlnorm(n, log(15), 0.3), Zn = rlnorm(n, log(60), 0.3))
+  rownames(x) <- paste0("demo", seq_len(n))
+  x[1:3, "Ag"] <- 20 * x[1:3, "Ag"]
+  coords <- data.frame(record_id = rownames(x), x_m = runif(n, 0, 30000),
+                       y_m = runif(n, 0, 30000), batch = rep(c("A", "B"), n / 2))
+  fit <- pca_coda(x, method = "classical")
+  report <- anomaly_report(fit, coords, element = "Ag", n_components = 0,
+                            batch = "batch", n_perm = 9, seed = 1L)
+  report$elements
+  head(report$anomalies[c("record_id", "element", "status")])
+  # Screening labels do not identify physical sources or contamination.
+} else {
+  message("The optional sf package is needed for spatial screening.")
+}
+}
 \seealso{
 \code{\link[=pca_coda_map]{pca_coda_map()}}, \code{\link[=write_anomaly_report]{write_anomaly_report()}}
 }
