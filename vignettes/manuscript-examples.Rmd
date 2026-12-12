@@ -1,6 +1,8 @@
 ---
 title: "Empirical concentration bounds and spatial rank associations"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    mathjax: null
 vignette: >
   %\VignetteIndexEntry{Empirical concentration bounds and spatial rank associations}
   %\VignetteEngine{knitr::rmarkdown}

@@ -4,6 +4,7 @@ author: "Ross Edwards"
 output:
   rmarkdown::html_vignette:
     toc: true
+    mathjax: null
 vignette: >
   %\VignetteIndexEntry{A reproducible USGS geochemical workflow}
   %\VignetteEngine{knitr::rmarkdown}
