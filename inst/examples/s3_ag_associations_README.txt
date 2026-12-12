@@ -127,3 +127,8 @@ For the empirical concentration-band/percentile workflow, see the installed
 ag_empirical_bands_README.txt. Its censor-allocation ranges are not bootstrap
 intervals. The manuscript_examples.R entry point runs S2 and S3 together,
 optionally adding the Au extension, and saves a batch completion record.
+
+Read RDS inputs and saved draws only from sources you trust. RDS files are
+serialized R objects and are not a safe format for untrusted input. Review the
+source and provenance before using --input or --draws; a checksum alone does
+not establish trust.

@@ -3,6 +3,21 @@
 Final release candidate; not yet published. Includes the PCA, PMF and review
 corrections developed through 1.3.1.9006.
 
+## Report output and repository checks
+
+* Escape report titles, labels and provenance as HTML text. Generated map
+  filenames are flat and unique; ordinary names such as `map_Ag.png` are
+  preserved. Existing output-file symbolic links are refused. This changes
+  report rendering and file handling, not anomaly calculations.
+* Disable public CI uploads of full check directories and snapshots. Test
+  output can still appear in public job logs, so those jobs use public or
+  synthetic inputs only. Full qualification diagnostics are retained privately.
+* Keep dependency-installation credentials empty and check their presence
+  without printing values. Stage and upload environment diagnostics before
+  package tests or example scripts run. Records produced by a pull request
+  remain diagnostics; release evidence needs independent verification.
+* Document that RDS inputs and saved draws must come from trusted sources.
+
 ## Compositional PCA and maps
 
 * Add `pca_coda()`: principal component analysis of element concentrations as

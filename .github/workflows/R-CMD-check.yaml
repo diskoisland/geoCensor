@@ -41,15 +41,30 @@ jobs:
         with:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
+      - name: Verify installer credential environment
+        id: installer-credentials
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        run: |
+          keys <- c("GITHUB_PAT", "GITHUB_TOKEN", "GH_TOKEN")
+          empty <- !nzchar(Sys.getenv(keys, unset = ""))
+          cat("Installer credential environment empty:", all(empty), "\n")
+          if (!all(empty)) stop("Installer credential variables must be empty", call. = FALSE)
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         id: dependencies
         env:
-          GITHUB_PAT: ${{ github.token }}
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
         with:
           extra-packages: any::rcmdcheck
           needs: check
           cache: false
-      - name: Record credential-scanned validation metadata
+      # PR-controlled metadata is diagnostic; release evidence needs independent verification.
+      - name: Record diagnostic validation metadata
         id: security-metadata
         shell: bash
         env:
@@ -60,16 +75,7 @@ jobs:
         run: |
           Rscript --vanilla scripts/security/record_environment.R "$SECURITY_RAW_DIR"
           python -B scripts/security/create_sbom.py --environment "$SECURITY_RAW_DIR" --lockfile .github/pkg.lock --allow-missing-lock
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
-        env:
-          GITHUB_PAT: ''
-          GITHUB_TOKEN: ''
-          GH_TOKEN: ''
-        with:
-          build_args: 'c("--no-manual")'
-          args: 'c("--no-manual", "--as-cran")'
-          upload-snapshots: true
-      - name: Stage only verified metadata files
+      - name: Stage scanned diagnostic metadata
         id: stage-security-metadata
         if: ${{ always() && steps.security-metadata.outcome == 'success' }}
         shell: bash
@@ -77,7 +83,7 @@ jobs:
           SECURITY_RAW_DIR: ${{ runner.temp }}/security-environment/${{ matrix.config.os }}-${{ matrix.config.r }}
           SECURITY_UPLOAD_DIR: ${{ runner.temp }}/security-artifacts/${{ matrix.config.os }}-${{ matrix.config.r }}
         run: python -B scripts/security/stage_environment.py --source "$SECURITY_RAW_DIR" --destination "$SECURITY_UPLOAD_DIR"
-      - name: Keep validation environment metadata
+      - name: Keep diagnostic environment metadata
         if: ${{ always() && steps.stage-security-metadata.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node 24)
         with:
@@ -86,3 +92,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           archive: true
+      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        with:
+          build_args: 'c("--no-manual")'
+          args: 'c("--no-manual", "--as-cran")'
+          upload-results: 'never'
+          upload-snapshots: 'false'

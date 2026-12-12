@@ -15,9 +15,9 @@ write_anomaly_report(
 \item{report}{An \code{\link[=anomaly_report]{anomaly_report()}} result.}
 
 \item{dir}{Output folder; created if needed. Existing files of the same
-names are overwritten.}
+names are overwritten. Existing output-file symbolic links are refused.}
 
-\item{title}{Report title.}
+\item{title}{Report title, displayed as plain text.}
 
 \item{borders}{Draw US state borders on the maps (needs \code{maps}).}
 }
@@ -27,5 +27,6 @@ The paths written, invisibly.
 \description{
 Writes the tables of an \code{\link[=anomaly_report]{anomaly_report()}} as CSV files, one map per
 element (anomalies coloured by status over all samples, with matching sites
-if given), and \code{report.html}, a single page summarising everything.
+if given), and \code{report.html}, a single page summarising everything. Text is
+HTML-escaped; map filenames are made safe and unique within the folder.
 }

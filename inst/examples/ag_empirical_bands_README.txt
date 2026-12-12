@@ -51,3 +51,7 @@ For replay of your own recorded run, supply its input and saved draws and use
 the original settings. include_au=TRUE also runs the gold-target extension on
 the same supplied parent frame. New targets do not imply new archive-wide
 selections. See s3_ag_associations_README.txt for the input/draw schema.
+
+Read RDS inputs only from sources you trust. RDS files are serialized R
+objects and are not a safe format for untrusted input. Review the source and
+provenance before using --input; a checksum alone does not establish trust.

@@ -32,6 +32,23 @@ Review observed dependency versions, sources, runtime/native-library identities
 and the generated SBOM. Advisory results cover only the packages, versions and
 databases queried; no match is not a security certificate.
 
+Public compatibility workflows explicitly empty `GITHUB_PAT`, `GITHUB_TOKEN`
+and `GH_TOKEN` for dependency installation. A value-free R-startup check verifies
+that those variables are empty before the pinned installer runs. This check does
+not remove the platform's read-only job token or prove that third-party code is
+safe. Review the pinned installer for implicit token fallback whenever updating
+it, and verify the effective installer environment privately when changing this
+boundary. Do not print credential values.
+
+Stage and upload only the allowlisted, credential-scanned environment metadata
+immediately after collection, before package checks or the public HF example.
+Disable the check action's raw check-result and snapshot uploads, including on
+failure. Keep full original release diagnostics in the approved private review
+process. Pull requests can change their code and metadata collectors: their
+uploaded records are diagnostic and require independent release verification.
+Moving retention earlier protects against later test code changing those files;
+it does not turn a pull-request artifact into trusted release evidence.
+
 Live compatibility jobs intentionally resolve current dependencies. Keep them
 distinct from a frozen scientific replay. Retain an actual resolver lock when
 available. If an upstream installer removes its lock, record that absence rather

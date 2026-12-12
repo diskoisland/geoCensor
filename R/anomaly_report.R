@@ -379,23 +379,67 @@ print.geocensor_anomaly_report <- function(x, ...) {
   invisible(x)
 }
 
+# Use the same escaping for HTML text and quoted attributes. CSV values and
+# map labels retain their original text.
+.anomaly_html_escape <- function(x) {
+  x <- as.character(x)
+  for (pair in list(c("&", "&amp;"), c("<", "&lt;"), c(">", "&gt;"),
+                    c('"', "&quot;"), c("'", "&#39;")))
+    x <- gsub(pair[1], pair[2], x, fixed = TRUE)
+  x
+}
+
+# Keep ordinary element filenames, with one flat, portable name per map.
+# Deduplicate without regard to case because reports also run on Windows.
+.anomaly_map_files <- function(element) {
+  stem <- substr(gsub("[^A-Za-z0-9._-]", "_", enc2utf8(as.character(element))), 1L, 80L)
+  stem[is.na(stem) | !nzchar(stem)] <- "element"
+  used <- character()
+  fold_ascii <- function(x) chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", x)
+  vapply(stem, function(x) {
+    name <- paste0("map_", x, ".png"); i <- 1L
+    while (fold_ascii(name) %in% used) {
+      i <- i + 1L
+      name <- paste0("map_", x, "_", i, ".png")
+    }
+    used <<- c(used, fold_ascii(name))
+    name
+  }, "", USE.NAMES = FALSE)
+}
+
 #' Write an anomaly report to a folder
 #'
 #' Writes the tables of an [anomaly_report()] as CSV files, one map per
 #' element (anomalies coloured by status over all samples, with matching sites
-#' if given), and `report.html`, a single page summarising everything.
+#' if given), and `report.html`, a single page summarising everything. Text is
+#' HTML-escaped; map filenames are made safe and unique within the folder.
 #'
 #' @param report An [anomaly_report()] result.
 #' @param dir Output folder; created if needed. Existing files of the same
-#'   names are overwritten.
-#' @param title Report title.
+#'   names are overwritten. Existing output-file symbolic links are refused.
+#' @param title Report title, displayed as plain text.
 #' @param borders Draw US state borders on the maps (needs `maps`).
 #' @return The paths written, invisibly.
 #' @export
 write_anomaly_report <- function(report, dir, title = "Element-specific anomaly report", borders = TRUE) {
   if (!inherits(report, "geocensor_anomaly_report")) stop("report must be an anomaly_report() result", call. = FALSE)
-  if (!is.character(dir) || length(dir) != 1L || !nzchar(dir)) stop("dir must be a folder path", call. = FALSE)
+  if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !nzchar(dir)) stop("dir must be a folder path", call. = FALSE)
+  if (!is.character(title) || length(title) != 1L || is.na(title)) stop("title must be a single string", call. = FALSE)
+  return_dir <- dir
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(dir)) stop("dir could not be created", call. = FALSE)
+  dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+  map_names <- .anomaly_map_files(report$settings$element)
+  # All output names are flat and generated here. Refuse existing symlinks,
+  # including dangling ones, before writing anything through an old report.
+  output_names <- c("anomalies.csv", "element_summary.csv", "batch_test.csv",
+                    "geology_summary.csv", "report.html", map_names)
+  for (name in output_names) {
+    f <- file.path(dir, name)
+    link <- Sys.readlink(f)
+    if ((!is.na(link) && nzchar(link)) || dir.exists(f))
+      stop("report output must not be a symbolic link or directory: ", name, call. = FALSE)
+  }
   files <- character()
   w <- function(df, name) if (!is.null(df)) { f <- file.path(dir, name); utils::write.csv(df, f, row.names = FALSE); files <<- c(files, f) }
   w(report$anomalies, "anomalies.csv"); w(report$elements, "element_summary.csv")
@@ -408,7 +452,8 @@ write_anomaly_report <- function(report, dir, title = "Element-specific anomaly 
     sf::st_transform(sf::st_as_sf(maps::map("state", plot = FALSE, fill = TRUE)), crs)
   bb <- c(range(bg$x_m), range(bg$y_m)); pad <- 0.02 * max(diff(bb[1:2]), diff(bb[3:4]))
   imgs <- character()
-  for (e in report$settings$element) {
+  for (i in seq_along(report$settings$element)) {
+    e <- report$settings$element[i]
     a <- report$anomalies[report$anomalies$element == e, ]
     a$status <- factor(a$status, names(status_cols)); a <- a[order(a$ratio), ]
     p <- ggplot2::ggplot()
@@ -436,14 +481,14 @@ write_anomaly_report <- function(report, dir, title = "Element-specific anomaly 
       ggplot2::theme_minimal(base_size = 9) +
       ggplot2::theme(panel.grid = ggplot2::element_blank(),
                      panel.border = ggplot2::element_rect(fill = NA, colour = "grey30", linewidth = 0.4))
-    f <- file.path(dir, sprintf("map_%s.png", e))
+    f <- file.path(dir, map_names[i])
     ggplot2::ggsave(f, p, width = 7, height = 7.5, dpi = 150, bg = "white")
     files <- c(files, f); imgs <- c(imgs, basename(f))
   }
   tbl <- function(df, n = Inf) {
     if (is.null(df) || !nrow(df)) return("<p><em>Not available.</em></p>")
     df <- utils::head(df, n)
-    esc <- function(v) gsub("<", "&lt;", gsub("&", "&amp;", as.character(v)))
+    esc <- .anomaly_html_escape
     paste0("<table><thead><tr>", paste0("<th>", esc(names(df)), "</th>", collapse = ""), "</tr></thead><tbody>",
            paste0(apply(df, 1, function(r) paste0("<tr>", paste0("<td>", esc(r), "</td>", collapse = ""), "</tr>")), collapse = ""),
            "</tbody></table>")
@@ -453,28 +498,29 @@ write_anomaly_report <- function(report, dir, title = "Element-specific anomaly 
   keep_cols <- intersect(c("element", "record_id", "ratio", "status", "batch", "batch_anomalies", "n_other_batch_neighbours",
                            "other_batch_neighbours_anomalous", "km_to_matching_site", "matching_site", "geology_unit"), names(top))
   geo <- report$geology
-  html <- c("<!DOCTYPE html><html><head><meta charset='utf-8'><title>", title, "</title><style>",
+  esc <- .anomaly_html_escape
+  html <- c("<!DOCTYPE html><html><head><meta charset='utf-8'><title>", esc(title), "</title><style>",
     "body{font-family:system-ui,sans-serif;max-width:1100px;margin:2em auto;padding:0 1em;color:#222}",
     "table{border-collapse:collapse;font-size:12px;margin:0.5em 0 1.5em}th,td{border:1px solid #ddd;padding:3px 6px;text-align:right}",
     "th{background:#f3f3f3}td:first-child,th:first-child{text-align:left}img{max-width:48%;margin:0.5%}</style></head><body>",
-    "<h1>", title, "</h1>",
+    "<h1>", esc(title), "</h1>",
     sprintf("<p>Generated %s with geoCensor %s. Anomaly: the element's observed value is at least %gx its reconstruction from %s of the %s. The ratio is relative to the sample's own composition (clr scale), not an independent prediction: the element itself contributes to the component scores. Support radius %g km; batches compared within %g km cells%s.</p>",
-            format(Sys.time(), "%Y-%m-%d %H:%M"), as.character(utils::packageVersion("geoCensor")), s$ratio_threshold, .anomaly_recon_label(s$n_components),
-            .anomaly_pca_label(s$pca_method),
-            s$neighbour_radius / 1000, s$batch_cell / 1000, if (is.null(s$batch)) " (no batch column given)" else paste0(", batch column '", s$batch, "'")),
+            format(Sys.time(), "%Y-%m-%d %H:%M"), as.character(utils::packageVersion("geoCensor")), s$ratio_threshold, esc(.anomaly_recon_label(s$n_components)),
+            esc(.anomaly_pca_label(s$pca_method)),
+            s$neighbour_radius / 1000, s$batch_cell / 1000, if (is.null(s$batch)) " (no batch column given)" else paste0(", batch column '", esc(s$batch), "'")),
     "<h2>Summary by element</h2>", tbl(report$elements),
     "<p><b>Status</b>: <i>supported</i>, another batch within the radius agrees; <i>isolated</i>, other batches nearby do not; <i>unverifiable</i>, no other batch nearby; <i>possible batch artefact</i>, its batch runs high and nothing nearby agrees. Enrichment: share of anomalies within the distance of a matching site divided by the share of all samples.</p>",
     "<h2>Batch effect</h2>", tbl(report$batch_test),
     "<p>Share of within-cell residual variance explained by batch, against the share expected if batch did not matter (batches shuffled within cells). <b>Caution:</b> shuffling keeps each cell's batch mix but not where in the cell each batch sampled, so where batches cover different parts of a cell and the residual varies within it, the share exceeds the expectation without any batch effect. A small p-value means batch <i>or</i> location within the cell, not batch alone. Batch offsets are medians of within-cell contrasts against other known batches; a batch sharing no cell with another known batch is not assessed.</p>",
-    "<h2>Maps</h2>", paste0("<img src='", imgs, "'>", collapse = ""),
+    "<h2>Maps</h2>", paste0("<img src='", esc(imgs), "'>", collapse = ""),
     "<h2>Geology</h2>", if (is.null(geo)) "<p><em>No geology layer given.</em></p>" else
-      paste(vapply(unique(geo$element), function(e) paste0("<h3>", e, "</h3>", tbl(geo[geo$element == e & geo$anomalies > 0, ], 10)), ""), collapse = ""),
+      paste(vapply(unique(geo$element), function(e) paste0("<h3>", esc(e), "</h3>", tbl(geo[geo$element == e & geo$anomalies > 0, ], 10)), ""), collapse = ""),
     "<h2>Strongest anomalies</h2>", tbl(top[, keep_cols], 40),
     sprintf("<p>All anomalies are in anomalies.csv. Statuses and enrichments are screening aids: they show association with batches, neighbours, sites and mapped units, not cause. Settings: %d permutations, seed %s; %s; %s.</p>",
-            s$n_perm, format(s$seed), if (s$sites) sprintf("%d sites%s", s$n_sites, if (!is.null(s$site_source)) paste0(" from ", s$site_source) else "") else "no sites",
-            if (s$geology) sprintf("geology column %s, units with >= %d samples%s", paste(s$geology_col, collapse = "+"), s$min_unit_samples,
-                                   if (!is.null(s$geology_source)) paste0(", from ", s$geology_source) else "") else "no geology"),
+            s$n_perm, esc(format(s$seed)), if (s$sites) sprintf("%d sites%s", s$n_sites, if (!is.null(s$site_source)) paste0(" from ", esc(s$site_source)) else "") else "no sites",
+            if (s$geology) sprintf("geology column %s, units with >= %d samples%s", esc(paste(s$geology_col, collapse = "+")), s$min_unit_samples,
+                                   if (!is.null(s$geology_source)) paste0(", from ", esc(s$geology_source)) else "") else "no geology"),
     "</body></html>")
   f <- file.path(dir, "report.html"); writeLines(html, f); files <- c(files, f)
-  invisible(files)
+  invisible(file.path(return_dir, basename(files)))
 }
