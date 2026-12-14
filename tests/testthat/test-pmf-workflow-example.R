@@ -22,3 +22,22 @@ test_that("the PMF base-metal workflow example runs on the simulated data", {
   }
   expect_error(e$run_pmf_basemetal_workflow(out), "already exists")
 })
+
+
+test_that("real-data PMF workflows require an explicit factor count before reading input", {
+  local <- testthat::test_path("..", "..", "inst", "examples", "pmf_basemetal_workflow.R")
+  script <- if (file.exists(local)) local else
+    system.file("examples", "pmf_basemetal_workflow.R", package = "geoCensor")
+  e <- new.env(); sys.source(script, e)
+  out <- tempfile("pmfwf-explicit-")
+  input <- tempfile("pmfwf-input-", fileext = ".rds")
+  saveRDS(list(), input)
+  on.exit(unlink(input))
+  expect_error(e$run_pmf_basemetal_workflow(out, input = input),
+               "For real data, supply p explicitly", fixed = TRUE)
+  expect_false(file.exists(out))
+  expect_false(file.exists(paste0(out, ".partial")))
+  # An explicit factor count reaches input validation rather than the new guard.
+  expect_error(e$run_pmf_basemetal_workflow(out, input = input, p = 2L),
+               "Input RDS must contain cohort and pairs", fixed = TRUE)
+})

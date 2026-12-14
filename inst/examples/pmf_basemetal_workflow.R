@@ -2,12 +2,14 @@
 # PMF workflow behind the western-states base-metal (Cd-Ag-Zn) factor figures.
 # Run with no input for a small simulated example; give the S3 input (the RDS or
 # Parquet folder used by s3_ag_associations.R) to reproduce the real analysis.
-# The number of factors `p` defaults to 8 for real data (the published setting;
-# check it with pmf_cv() before relying on it) and to 3 for the simulated
-# example, which has too few elements for 8. Either can be set explicitly.
+# Real-data runs require the number of factors `p` to be supplied explicitly;
+# choose it for the input data, for example with pmf_cv(). The simulated
+# example defaults to 3 factors. Either run can use an explicit factor count.
 #
 #   source(system.file("examples", "pmf_basemetal_workflow.R", package = "geoCensor"))
-#   run_pmf_basemetal_workflow("pmf_result", input = "path/to/data.RDS", cores = 2)
+#   # Set n_factors after reviewing model selection for your input data.
+#   run_pmf_basemetal_workflow("pmf_result", input = "path/to/data.RDS",
+#                              p = n_factors, cores = 2)
 #
 # Steps:
 #   1. Build concentration and uncertainty matrices from the S3 cohort and
@@ -47,9 +49,10 @@ run_pmf_basemetal_workflow <- function(out, input = NULL, p = NULL,
   partial <- paste0(out, ".partial")
   if (file.exists(partial)) stop("Remove the unfinished folder ", partial, " first", call. = FALSE)
   simulated <- is.null(input)
-  p_rule <- if (!is.null(p)) "set by the caller" else if (simulated) "default for the simulated example" else
-    "default for real data (the published setting)"
-  if (is.null(p)) p <- if (simulated) 3L else 8L
+  if (!simulated && is.null(p))
+    stop("For real data, supply p explicitly; choose the factor count for your input data (see pmf_cv())", call. = FALSE)
+  p_rule <- if (is.null(p)) "default for the simulated example" else "set by the caller"
+  if (is.null(p)) p <- 3L
   if (!is.numeric(p) || length(p) != 1L || p < 1 || p != round(p)) stop("p must be a whole number", call. = FALSE)
   if (!is.numeric(n_boot) || length(n_boot) != 1L || n_boot < 0 || n_boot != round(n_boot))
     stop("n_boot must be 0 or a positive whole number", call. = FALSE)

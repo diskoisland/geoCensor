@@ -9,21 +9,11 @@ inst/doc
 # Generated package checks and analysis outputs; source files remain reviewable.
 *.Rcheck/
 /geoCensor_*.tar.gz
-/pfascensor_*.tar.gz
 /output/
 /outputs/
 /results/
 /tmp/
 /node_modules
-
-# Local research reading material; bibliographic notes retain source references.
-/Papers/
-
-# Internal development and literature notes stay local.
-/DEVELOPMENT_LOG.md
-/PAPER_FETCH_LIST.md
-/PAPER_REVIEW.md
-/RELEASE_CHECKLIST.md
 
 # Local root credential files stay private; reviewed example templates may be tracked.
 /.env
