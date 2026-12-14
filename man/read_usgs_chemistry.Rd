@@ -46,6 +46,14 @@ str(chemistry)  # Every column is text, including IDs and reported values.
 chemistry
 unlink(chemistry_file)
 }
+\references{
+Archive context (record the version and encoding rules of the actual
+source export separately):
+Granitto, M.; Goldman, M. A.; Labay, K.; San Juan, C. A.; Azain, J. S.;
+Rozinek, T. R. \emph{Geochemical Data for Rock, Sediment, Soil, and Mineral
+Samples, United States and Territories, 1962 to 2023};
+U.S. Geological Survey data release, 2026. \doi{10.5066/P1FXE9GK}
+}
 \seealso{
 \code{\link[=read_usgs_chemistry_select]{read_usgs_chemistry_select()}} to read only some species,
 \code{\link[=export_usgs_chemistry]{export_usgs_chemistry()}}, \code{\link[=build_ag_from_csv]{build_ag_from_csv()}}, \code{\link[=analyze_elements]{analyze_elements()}}

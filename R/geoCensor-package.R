@@ -9,6 +9,20 @@
 #' ag[c("lab_id", "detected_val", "left_limit", "value_unit")]
 #' fit_cen_lognorm(ag)[c("n_total", "n_left", "geomean", "method")]
 #' # The working-model estimate does not establish representative background.
+#' @section Methods and references:
+#' Method-specific references accompany [cell_declustering_weights()] and
+#' [spatial_cell_weights()] (spatial representation), [censored_cdf_bounds()]
+#' and [fit_cen_lognorm()] (empirical bounds and fitted distributions),
+#' [spatial_rank_correlations()] (weighted ranks and exploratory cell
+#' bootstrap), [pca_coda()] (compositional PCA), and [pmf()] (uncertainty-
+#' weighted nonnegative factorization). Their source references apply to
+#' the stated methods, not automatically to every package-specific extension.
+#' @references
+#' USGS source-archive context:
+#' Granitto, M.; Goldman, M. A.; Labay, K.; San Juan, C. A.; Azain, J. S.;
+#' Rozinek, T. R. *Geochemical Data for Rock, Sediment, Soil, and Mineral
+#' Samples, United States and Territories, 1962 to 2023*;
+#' U.S. Geological Survey data release, 2026. \doi{10.5066/P1FXE9GK}
 #' @keywords internal
 "_PACKAGE"
 

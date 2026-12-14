@@ -126,6 +126,12 @@ against zero and no attribution to sources is given.
 setup) won't produce the same draws from the same seed. To compare results
 exactly, supply the same saved \code{cell_draws}. Seeded draws in R need R 3.6.0
 or later.
+
+Spearman (1904) describes ordinary rank correlation, and Lahiri (2003)
+provides background on resampling dependent and spatial data. The
+whole-cell scheme, including random origin selection, is a package-specific
+exploratory procedure; the cited background does not validate its interval
+coverage.
 }
 \examples{
 cohort <- data.frame(record_id = letters[1:6], medium = "soil",
@@ -135,6 +141,14 @@ pairs <- data.frame(record_id = letters[1:6], element = "Cu",
   value = c(2, 4, 3, 6, 7, 9), status = "exact")
 spatial_rank_correlations(cohort, pairs, n_boot = 0, min_pairs = 3,
   min_sources = 2)
+}
+\references{
+Spearman, C. (1904). The proof and measurement of association between two
+things. \emph{The American Journal of Psychology} 15(1), 72-101.
+\doi{10.2307/1412159}
+
+Lahiri, S. N. (2003). \emph{Resampling Methods for Dependent Data}.
+Springer, New York. \doi{10.1007/978-1-4757-3803-2}
 }
 \seealso{
 \code{\link[=weighted_rank_correlation]{weighted_rank_correlation()}}, \code{\link[=spatial_cell_weights]{spatial_cell_weights()}}

@@ -52,10 +52,9 @@
 #' Without `mdl`, an element with nondetects gets the lower of the median
 #' reporting limit of those nondetects and the 5th percentile of its exact
 #' values; an element with none gets its smallest exact value, so that the
-#' detection-limit term is negligible. The 5th-percentile cap matters when a few nondetects come from an older,
-#' less sensitive method: in the western-states sediment, 22 indium
-#' nondetects at 0.2 mg/kg sit beside thousands of measured values near
-#' 0.05 mg/kg, and using 0.2 would swamp every indium value with noise. These
+#' detection-limit term is negligible. The 5th-percentile cap limits the
+#' influence of a few high reporting limits from an older, less sensitive
+#' method when many exact values from another method are much lower. These
 #' are assumptions about analytical precision, not measured uncertainties, so
 #' the absolute value of Q depends on them; compare runs with the same
 #' settings, or pass laboratory limits in `mdl`.
@@ -76,6 +75,7 @@
 #' Norris, G.; Duvall, R.; Brown, S.; Bai, S. *EPA Positive Matrix
 #' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
 #' U.S. Environmental Protection Agency, 2014.
+#' \url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 #' @seealso [pmf()]
 #' @examples
 #' # Six synthetic samples: the first Ag report is <0.05 mg/kg.
@@ -302,11 +302,10 @@ pmf_inputs <- function(cohort, pairs, medium = NULL, min_exact_fraction = 0.99,
 #' are updated in turn in closed form, keeping `G` and `F` non-negative. In
 #' robust mode the weights are recomputed after every sweep. Each sweep is
 #' followed by an extrapolation step (Ang and Gillis 2019) that is kept only
-#' if it lowers the objective the sweeps minimise; on the western-states traces
-#' model this reached a slightly
-#' lower Q in a quarter of the sweeps. This is an independent implementation
-#' written from the published method (Paatero and Tapper 1994; Norris et al.
-#' 2014); it is not affiliated with or derived from EPA PMF 5.0 or the PMF2/ME-2
+#' if it lowers the objective the sweeps minimise. This is an independent
+#' implementation written from the published method (Paatero and Tapper 1994;
+#' Norris et al. 2014); it is not affiliated with or derived from EPA PMF 5.0
+#' or the PMF2/ME-2
 #' programs and uses none of their code. It is not the
 #' ME-2 engine behind EPA PMF 5.0, so solutions should agree in substance but
 #' not in run time or every digit. In robust mode the reweighting
@@ -335,7 +334,9 @@ pmf_inputs <- function(cohort, pairs, medium = NULL, min_exact_fraction = 0.99,
 #' into its interval, and the sweep fits to that. The clipped value is the
 #' closest point of the interval, so the censored objective can only fall,
 #' and at convergence each censored value contributes exactly its one-sided
-#' misfit. Nothing below a reporting limit is ever treated as if it had been
+#' misfit. Hunter and Lange (2004) describe the general majorization-minimization
+#' principle; this clipped-interval adaptation is implemented in geoCensor.
+#' Nothing below a reporting limit is ever treated as if it had been
 #' measured at L/2. EPA PMF 5.0 has no equivalent; its convention is the
 #' `censored = "substitute"` option of [pmf_inputs()].
 #'
@@ -368,9 +369,14 @@ pmf_inputs <- function(cohort, pairs, medium = NULL, min_exact_fraction = 0.99,
 #' Norris, G.; Duvall, R.; Brown, S.; Bai, S. *EPA Positive Matrix
 #' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
 #' U.S. Environmental Protection Agency, 2014.
+#' \url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 #'
 #' Huber, P. J. Robust estimation of a location parameter. *Annals of
 #' Mathematical Statistics* 1964, 35 (1), 73-101. \doi{10.1214/aoms/1177703732}
+#'
+#' Hunter, D. R.; Lange, K. A tutorial on MM algorithms.
+#' *The American Statistician* 2004, 58 (1), 30-37.
+#' \doi{10.1198/0003130042836}
 #'
 #' Ang, A. M. S.; Gillis, N. Accelerating nonnegative matrix factorization
 #' algorithms using extrapolation. *Neural Computation* 2019, 31 (2),
@@ -773,9 +779,7 @@ print.geocensor_pmf <- function(x, ...) {
 #'   Refits start from the base solution, so they need far fewer sweeps; but
 #'   for the same reason a loose `tol` stops them close to the base solution
 #'   and pulls the intervals towards it. The stopping rule is a relative change
-#'   in Q per sweep, which stays small while a refit is still drifting: on the
-#'   western-states data, refits stopped by `tol = 1e-7` moved up to 2.4
-#'   percentage points (Pb) and 0.8 (Ag) when continued to `1e-10`. Use
+#'   in Q per sweep, which can stay small while a refit is still drifting. Use
 #'   `tol = 1e-9` or smaller for reported intervals and check
 #'   `replicates$iterations`.
 #' @param seed Random seed; the caller's random-number state is restored.
@@ -823,11 +827,19 @@ print.geocensor_pmf <- function(x, ...) {
 #' with the same Q can move a small share of an element between factors (for
 #' example a few percent of Ag between a dust factor and an ore factor), and
 #' refits started elsewhere can land on them. Nor do they cover errors in the
-#' assumed uncertainties.
+#' assumed uncertainties. Paatero et al. (2014) discuss why sampling and
+#' rotational uncertainty need separate assessment. The random-origin spatial
+#' cell resampling used here is a geoCensor adaptation, not the EPA BS-DISP
+#' algorithm described in that paper.
 #' @references
+#' Paatero, P.; Eberly, S.; Brown, S. G.; Norris, G. A. Methods for estimating
+#' uncertainty in factor analytic solutions. *Atmospheric Measurement
+#' Techniques* 2014, 7, 781-797. \doi{10.5194/amt-7-781-2014}
+#'
 #' Norris, G.; Duvall, R.; Brown, S.; Bai, S. *EPA Positive Matrix
 #' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
 #' U.S. Environmental Protection Agency, 2014.
+#' \url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 #' @seealso [pmf()], [spatial_cell_weights()]
 #' @examples
 #' \donttest{
@@ -1175,12 +1187,12 @@ print.geocensor_pmf_constrained <- function(x, ...) {
 #' Lowering error fractions is allowed only with `inflate_only = FALSE`, and it
 #' can feed on itself: an element that the model fits closely, often because a
 #' factor has formed around it alone, gets a smaller uncertainty, so it weighs
-#' more, so the factor fits it even more closely. In the western-states data
-#' this turned Ca, Sr and Sb into one-element factors. Raising only avoids
+#' more, so the factor fits it even more closely. This feedback can create
+#' factors dominated by single elements. Raising only avoids
 #' that, at the cost of leaving elements fitted better than their starting
 #' fraction implies with a spread below 1. Because the MAD ignores the tails,
 #' Q/Qexp of a tuned fit can still be well above 1 when residuals are
-#' heavy-tailed (about 1.7-1.8 on the western-states data). A near-unit central
+#' heavy-tailed. A near-unit central
 #' spread does not identify the cause of that excess or establish that the
 #' model fits: heavy tails, structured residuals the model does not capture
 #' (lack of fit) and misspecified uncertainties can all contribute, and their
@@ -1190,6 +1202,14 @@ print.geocensor_pmf_constrained <- function(x, ...) {
 #' Tuning uses the model it is tuning, so the result depends on `p`; Q from a
 #' tuned fit is not an independent test of `p`. Tune once at a reasonable `p`,
 #' then compare numbers of factors with the tuned uncertainties held fixed.
+#' The underlying uncertainty conventions are described by Norris et al.
+#' (2014); the repeated MAD-based tuning rule here is a geoCensor heuristic,
+#' not an EPA PMF tuning algorithm.
+#' @references
+#' Norris, G.; Duvall, R.; Brown, S.; Bai, S. *EPA Positive Matrix
+#' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
+#' U.S. Environmental Protection Agency, 2014.
+#' \url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 #' @seealso [pmf_inputs()], [pmf()]
 #' @examples
 #' \donttest{
@@ -1431,15 +1451,10 @@ print.geocensor_pmf_tuning <- function(x, ...) {
 #'
 #' Two cautions. Uncertainties tuned on all samples (and at one `p`) are used
 #' for every fold, so held-out samples have influenced their own uncertainty
-#' scale slightly. And the score need not behave smoothly in `p`: on the
-#' western-states data it was lowest at `p = 2`, highest at `p = 3` and had a
-#' local minimum at `p = 5`, in every fold and with several starts. That
-#' pattern came from the single element partition used for every fold and
-#' every `p`: it put Zr and Hf, the only tracers of one factor, in the same
-#' group, so that factor could not be estimated when they were held out and
-#' their two prediction errors dominated the score. Averaged over random
-#' partitions (or with `element_folds` equal to the number of elements) the
-#' score fell from `p = 2` and was flat from about 5 to 9. Elements that
+#' scale slightly. And the score need not behave smoothly in `p`: a single
+#' element partition can put all tracers of one factor in the same held-out
+#' group, so that factor cannot be estimated from the remaining elements.
+#' The held-out tracers can then dominate the prediction error. Elements that
 #' trace a factor together should not all be held out at once, so use several
 #' partitions and look at `element_scores`. Check the
 #' whole curve and the interpretability of the factors before choosing; a
@@ -1637,8 +1652,25 @@ print.geocensor_pmf_cv <- function(x, ...) {
 #' linearly; refine `multipliers` near a crossing before quoting it closely.
 #' The range describes
 #' rotational freedom for the fixed number of factors and uncertainties and
-#' complements the sampling intervals of [pmf_bootstrap()]. The 0.5% threshold
-#' follows EPA PMF practice and is a convention.
+#' complements the sampling intervals of [pmf_bootstrap()]. The default 0.5%
+#' threshold is a convention for this local scan, not a calibrated confidence
+#' level. The EPA guide also uses percentage-Q limits for constrained-model
+#' expressions (Norris et al. 2014, Section 6.2); these differ from the absolute
+#' Q-change limits used by DISP. Paatero and Hopke (2009) discuss rotational
+#' constraints, and Paatero et al. (2014) distinguish rotational from sampling
+#' uncertainty. This local ratio scan does not reproduce EPA DISP or BS-DISP.
+#' @references
+#' Paatero, P.; Hopke, P. K. Rotational tools for factor analytic models.
+#' *Journal of Chemometrics* 2009, 23 (2), 91-100. \doi{10.1002/cem.1197}
+#'
+#' Paatero, P.; Eberly, S.; Brown, S. G.; Norris, G. A. Methods for estimating
+#' uncertainty in factor analytic solutions. *Atmospheric Measurement
+#' Techniques* 2014, 7, 781-797. \doi{10.5194/amt-7-781-2014}
+#'
+#' Norris, G.; Duvall, R.; Brown, S.; Bai, S. *EPA Positive Matrix
+#' Factorization (PMF) 5.0 Fundamentals and User Guide*; EPA/600/R-14/108;
+#' U.S. Environmental Protection Agency, 2014.
+#' \url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 #' @seealso [pmf_constrained()], [pmf_bootstrap()]
 #' @examples
 #' set.seed(3)

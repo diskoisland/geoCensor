@@ -99,6 +99,13 @@ if (requireNamespace("sf", quietly = TRUE)) {
 }
 }
 \references{
+Deutsch, C. V. DECLUS: A FORTRAN 77 Program for Determining Optimum Spatial
+Declustering Weights. \emph{Computers & Geosciences} 1989, 15 (3), 325-332.
+\doi{10.1016/0098-3004(89)90043-5}
+
+Isaaks, E. H.; Srivastava, R. M. \emph{An Introduction to Applied Geostatistics};
+Oxford University Press, 1989; Chapter 10 (declustering).
+
 Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }
 \seealso{

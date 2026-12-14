@@ -47,7 +47,9 @@
 #' isometric log-ratios (ilr), which remove the clr zero-sum constraint, and
 #' the results are then mapped to clr so each loading
 #' belongs to a named element. Because MCD is affine equivariant, the choice of
-#' ilr basis doesn't change the clr results.
+#' ilr basis doesn't change the clr results. Egozcue et al. (2003) describe
+#' the orthonormal log-ratio coordinates; Filzmoser et al. (2009) develop the
+#' robust compositional PCA used here.
 #'
 #' **Why robust.** A few strongly mineralised samples can pull classical
 #' components towards themselves. The MCD estimates the centre and covariance
@@ -76,7 +78,7 @@
 #' **Outlier flags.** The cutoff assumes that most samples come from one
 #' population that is roughly normal on the ilr scale. Regional surveys that
 #' span several geological domains don't meet that assumption, and a large
-#' share of samples can then exceed the cutoff (half, in western-states soils).
+#' share of samples can then exceed the cutoff.
 #' In that case treat `distance` as a ranking of how unusual each sample is,
 #' or analyse domains separately, rather than relying on `outlier`. A sample
 #' with a large distance is unusual relative to the rest, not necessarily wrong
@@ -89,6 +91,11 @@
 #' Rousseeuw, P. J. and Van Driessen, K. (1999). A fast algorithm for the
 #' minimum covariance determinant estimator. *Technometrics* 41(3), 212-223.
 #' \doi{10.1080/00401706.1999.10485670}
+#'
+#' Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G. and
+#' Barcelo-Vidal, C. (2003). Isometric logratio transformations for
+#' compositional data analysis. *Mathematical Geology* 35(3), 279-300.
+#' \doi{10.1023/A:1023818214614}
 #'
 #' Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
 #' Chapman and Hall, London.

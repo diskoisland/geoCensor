@@ -24,6 +24,13 @@
 #' interpret dates or judge analytical quality.
 #' @seealso [read_usgs_chemistry_select()] to read only some species,
 #'   [export_usgs_chemistry()], [build_ag_from_csv()], [analyze_elements()]
+#' @references
+#' Archive context (record the version and encoding rules of the actual
+#' source export separately):
+#' Granitto, M.; Goldman, M. A.; Labay, K.; San Juan, C. A.; Azain, J. S.;
+#' Rozinek, T. R. *Geochemical Data for Rock, Sediment, Soil, and Mineral
+#' Samples, United States and Territories, 1962 to 2023*;
+#' U.S. Geological Survey data release, 2026. \doi{10.5066/P1FXE9GK}
 #' @examples
 #' chemistry_file <- tempfile(fileext = ".csv")
 #' writeLines(c(

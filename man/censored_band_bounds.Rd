@@ -63,12 +63,26 @@ The bounds express what the reported intervals leave unresolved in these
 records, given their weights. They are not confidence intervals, population
 estimates or a correction for preferential sampling. If bands differ in
 width, the fractions are still shares of records, not densities.
+
+Helsel (2012) supplies environmental-censoring background and Manski
+(2005) the general partial-identification framework. The calculation
+here directly bounds the supplied records; see \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}
+for its scope and distinction from distribution fitting.
 }
 \examples{
 x <- data.frame(detected_val = c(0.1, 0.3, NA),
   left_cen = c(FALSE, FALSE, TRUE), left_limit = c(NA, NA, 0.1),
   right_cen = FALSE, right_limit = NA_real_)
 censored_band_bounds(x, c(0, 0.1, 0.2, Inf))$bands
+}
+\references{
+Helsel, D. R. \emph{Statistics for Censored Environmental Data Using Minitab
+and R}, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+\doi{10.1002/9781118162729}
+
+Manski, C. F. Partial Identification with Missing Data: Concepts and
+Findings. \emph{International Journal of Approximate Reasoning} 2005,
+39 (2-3), 151-165. \doi{10.1016/j.ijar.2004.10.006}
 }
 \seealso{
 \code{\link[=censored_quantile_bounds]{censored_quantile_bounds()}}, \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}

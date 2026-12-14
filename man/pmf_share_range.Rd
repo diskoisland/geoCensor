@@ -84,8 +84,13 @@ in Q, which places a crossing inside the true one when Q rises faster than
 linearly; refine \code{multipliers} near a crossing before quoting it closely.
 The range describes
 rotational freedom for the fixed number of factors and uncertainties and
-complements the sampling intervals of \code{\link[=pmf_bootstrap]{pmf_bootstrap()}}. The 0.5\% threshold
-follows EPA PMF practice and is a convention.
+complements the sampling intervals of \code{\link[=pmf_bootstrap]{pmf_bootstrap()}}. The default 0.5\%
+threshold is a convention for this local scan, not a calibrated confidence
+level. The EPA guide also uses percentage-Q limits for constrained-model
+expressions (Norris et al. 2014, Section 6.2); these differ from the absolute
+Q-change limits used by DISP. Paatero and Hopke (2009) discuss rotational
+constraints, and Paatero et al. (2014) distinguish rotational from sampling
+uncertainty. This local ratio scan does not reproduce EPA DISP or BS-DISP.
 }
 \examples{
 set.seed(3)
@@ -98,6 +103,19 @@ inp <- list(x = x, s = 0.1 * x + 0.01)
 fit <- pmf(inp$x, inp$s, p = 2, n_starts = 2)
 dust <- rownames(fit$profiles)[which.max(fit$profiles[, "Ti"])]
 pmf_share_range(inp, fit, factor = dust, element = "Pb")
+}
+\references{
+Paatero, P.; Hopke, P. K. Rotational tools for factor analytic models.
+\emph{Journal of Chemometrics} 2009, 23 (2), 91-100. \doi{10.1002/cem.1197}
+
+Paatero, P.; Eberly, S.; Brown, S. G.; Norris, G. A. Methods for estimating
+uncertainty in factor analytic solutions. \emph{Atmospheric Measurement
+Techniques} 2014, 7, 781-797. \doi{10.5194/amt-7-781-2014}
+
+Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
+Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;
+U.S. Environmental Protection Agency, 2014.
+\url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 }
 \seealso{
 \code{\link[=pmf_constrained]{pmf_constrained()}}, \code{\link[=pmf_bootstrap]{pmf_bootstrap()}}

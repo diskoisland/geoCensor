@@ -64,8 +64,8 @@ selected separately). Default 4.}
 \item{borders}{Logical; overlay US state borders (needs \code{sf} and \code{maps}).}
 
 \item{crs}{Coordinate reference system of \code{x_m}/\code{y_m}, used for the
-borders and state labels. Defaults to the manuscript's Albers equal-area
-projection.}
+borders and state labels. Defaults to an Albers equal-area projection
+for the contiguous United States.}
 
 \item{panel_spacing}{Space between panels, in centimetres. Default 2.}
 
@@ -141,6 +141,9 @@ Points are drawn with the largest absolute values on top, so isolated
 extremes stay visible. Cell maps use unweighted medians of the samples in
 each cell; like any cell summary they are only as representative as the
 samples that fall there.
+The compositional PCA and distance methods, with their references, are
+documented in \code{\link[=pca_coda]{pca_coda()}}. Mapping cell medians does not turn that
+unweighted PCA fit into a spatially weighted fit.
 }
 \examples{
 \donttest{

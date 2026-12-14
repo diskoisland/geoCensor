@@ -26,6 +26,18 @@
 #' samples represent background are all taken as given; none is inferred. Every
 #' record in the cohort shapes the grid. If a later step uses only a subset of
 #' records, any renormalisation of the weights has to be done explicitly.
+#'
+#' Deutsch (1989) describes cell declustering. Diggle et al. (2010) give
+#' background on preferential sampling; geometric weighting here does not
+#' estimate the sampling mechanism or concentrations on unsampled ground.
+#' @references
+#' Deutsch, C. V. DECLUS: A FORTRAN 77 Program for Determining Optimum Spatial
+#' Declustering Weights. *Computers & Geosciences* 1989, 15 (3), 325-332.
+#' \doi{10.1016/0098-3004(89)90043-5}
+#'
+#' Diggle, P. J.; Menezes, R.; Su, T.-L. Geostatistical Inference under
+#' Preferential Sampling. *Journal of the Royal Statistical Society: Series C*
+#' 2010, 59 (2), 191-232. \doi{10.1111/j.1467-9876.2009.00701.x}
 #' @examples
 #' x <- data.frame(record_id = letters[1:4], medium = "soil",
 #'   x_m = c(0, 1, 2, 30000), y_m = 0)

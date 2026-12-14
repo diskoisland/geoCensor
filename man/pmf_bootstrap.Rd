@@ -43,9 +43,7 @@ contributions it correlates with best, if that correlation is at least
 Refits start from the base solution, so they need far fewer sweeps; but
 for the same reason a loose \code{tol} stops them close to the base solution
 and pulls the intervals towards it. The stopping rule is a relative change
-in Q per sweep, which stays small while a refit is still drifting: on the
-western-states data, refits stopped by \code{tol = 1e-7} moved up to 2.4
-percentage points (Pb) and 0.8 (Ag) when continued to \code{1e-10}. Use
+in Q per sweep, which can stay small while a refit is still drifting. Use
 \code{tol = 1e-9} or smaller for reported intervals and check
 \code{replicates$iterations}.}
 
@@ -107,7 +105,10 @@ They do not cover rotational ambiguity: where Q is flat, other solutions
 with the same Q can move a small share of an element between factors (for
 example a few percent of Ag between a dust factor and an ore factor), and
 refits started elsewhere can land on them. Nor do they cover errors in the
-assumed uncertainties.
+assumed uncertainties. Paatero et al. (2014) discuss why sampling and
+rotational uncertainty need separate assessment. The random-origin spatial
+cell resampling used here is a geoCensor adaptation, not the EPA BS-DISP
+algorithm described in that paper.
 }
 \examples{
 \donttest{
@@ -129,9 +130,14 @@ subset(bs$summary, element == "Ag")
 }
 }
 \references{
+Paatero, P.; Eberly, S.; Brown, S. G.; Norris, G. A. Methods for estimating
+uncertainty in factor analytic solutions. \emph{Atmospheric Measurement
+Techniques} 2014, 7, 781-797. \doi{10.5194/amt-7-781-2014}
+
 Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
 Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;
 U.S. Environmental Protection Agency, 2014.
+\url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 }
 \seealso{
 \code{\link[=pmf]{pmf()}}, \code{\link[=spatial_cell_weights]{spatial_cell_weights()}}

@@ -54,6 +54,13 @@ fit <- run_pca_robust(x, metal_cols = c("Ag", "Cu", "Pb"),
 fit$used_cols
 head(fit$scores)
 }
+\references{
+Jolliffe, I. T. (2002). \emph{Principal Component Analysis}, 2nd ed.
+Springer, New York. \doi{10.1007/b98835}
+
+R Core Team. \code{stats::prcomp}: Principal Components Analysis.
+\url{https://stat.ethz.ch/R-manual/R-release/library/stats/html/prcomp.html}
+}
 \seealso{
 \code{\link[=pca_coda]{pca_coda()}} for compositional (log-ratio) PCA with an optional
 robust fit.

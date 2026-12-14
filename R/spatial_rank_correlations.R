@@ -13,7 +13,14 @@
 #'   definitions of a weighted Spearman correlation and they don't all agree;
 #'   this is one of them. Censoring isn't interpreted and missing values aren't
 #'   dropped, so pass complete, uncensored pairs.
+#'
+#' Spearman (1904) describes ordinary rank correlation. The weighted
+#' coefficient here uses the rank-then-weight definition given above.
 #' @seealso [spatial_rank_correlations()]
+#' @references
+#' Spearman, C. (1904). The proof and measurement of association between two
+#' things. *The American Journal of Psychology* 15(1), 72-101.
+#' \doi{10.2307/1412159}
 #' @examples
 #' weighted_rank_correlation(c(1, 1, 3, 5), c(2, 4, 4, 8), c(1, 2, 1, 3))
 #' @export
@@ -279,7 +286,20 @@ weighted_rank_correlation <- function(x, y, weights = NULL) {
 #' setup) won't produce the same draws from the same seed. To compare results
 #' exactly, supply the same saved `cell_draws`. Seeded draws in R need R 3.6.0
 #' or later.
+#'
+#' Spearman (1904) describes ordinary rank correlation, and Lahiri (2003)
+#' provides background on resampling dependent and spatial data. The
+#' whole-cell scheme, including random origin selection, is a package-specific
+#' exploratory procedure; the cited background does not validate its interval
+#' coverage.
 #' @seealso [weighted_rank_correlation()], [spatial_cell_weights()]
+#' @references
+#' Spearman, C. (1904). The proof and measurement of association between two
+#' things. *The American Journal of Psychology* 15(1), 72-101.
+#' \doi{10.2307/1412159}
+#'
+#' Lahiri, S. N. (2003). *Resampling Methods for Dependent Data*.
+#' Springer, New York. \doi{10.1007/978-1-4757-3803-2}
 #' @examples
 #' cohort <- data.frame(record_id = letters[1:6], medium = "soil",
 #'   source = rep(c("A", "B"), 3), x_m = (1:6)*20000, y_m = 0,

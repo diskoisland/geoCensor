@@ -271,5 +271,13 @@ review[c("cell_size", "geomean", "weighted_exact_fraction",
 # Weighted confidence limits remain unavailable.
 }
 \references{
+Deutsch, C. V. DECLUS: A FORTRAN 77 Program for Determining Optimum Spatial
+Declustering Weights. \emph{Computers & Geosciences} 1989, 15 (3), 325-332.
+\doi{10.1016/0098-3004(89)90043-5}
+
+Diggle, P. J.; Menezes, R.; Su, T.-L. Geostatistical Inference under
+Preferential Sampling. \emph{Journal of the Royal Statistical Society: Series C}
+2010, 59 (2), 191-232. \doi{10.1111/j.1467-9876.2009.00701.x}
+
 Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }

@@ -45,8 +45,8 @@
 #'   selected separately). Default 4.
 #' @param borders Logical; overlay US state borders (needs `sf` and `maps`).
 #' @param crs Coordinate reference system of `x_m`/`y_m`, used for the
-#'   borders and state labels. Defaults to the manuscript's Albers equal-area
-#'   projection.
+#'   borders and state labels. Defaults to an Albers equal-area projection
+#'   for the contiguous United States.
 #' @param panel_spacing Space between panels, in centimetres. Default 2.
 #' @param frame Logical; draw a box around each map extent. Default `TRUE`.
 #' @param state_labels Logical; add two-letter US state codes. Defaults to
@@ -98,6 +98,9 @@
 #'   extremes stay visible. Cell maps use unweighted medians of the samples in
 #'   each cell; like any cell summary they are only as representative as the
 #'   samples that fall there.
+#'   The compositional PCA and distance methods, with their references, are
+#'   documented in [pca_coda()]. Mapping cell medians does not turn that
+#'   unweighted PCA fit into a spatially weighted fit.
 #' @seealso [pca_coda()], [declustered_cell_map()]
 #' @examples
 #' \donttest{

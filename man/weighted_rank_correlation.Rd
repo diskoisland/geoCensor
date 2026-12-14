@@ -27,9 +27,17 @@ zero weight still takes part in ranking the others. There are several
 definitions of a weighted Spearman correlation and they don't all agree;
 this is one of them. Censoring isn't interpreted and missing values aren't
 dropped, so pass complete, uncensored pairs.
+
+Spearman (1904) describes ordinary rank correlation. The weighted
+coefficient here uses the rank-then-weight definition given above.
 }
 \examples{
 weighted_rank_correlation(c(1, 1, 3, 5), c(2, 4, 4, 8), c(1, 2, 1, 3))
+}
+\references{
+Spearman, C. (1904). The proof and measurement of association between two
+things. \emph{The American Journal of Psychology} 15(1), 72-101.
+\doi{10.2307/1412159}
 }
 \seealso{
 \code{\link[=spatial_rank_correlations]{spatial_rank_correlations()}}

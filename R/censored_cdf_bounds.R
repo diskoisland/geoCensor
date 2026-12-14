@@ -40,8 +40,22 @@
 #' [fit_cen_lognorm()]. "Exact" means coded as uncensored, not verified as
 #' precise, so method concerns stay visible in `support` even when the bounds
 #' coincide. Semi-quantitative reporting classes are not turned into ranges.
+#'
+#' Helsel (2012) provides background on environmental censoring. Manski
+#' (2005) describes partial identification when information leaves a range
+#' of possible values. Here the bounds are calculated directly from the
+#' supplied intervals and weights; neither a population distribution nor
+#' a nonparametric maximum-likelihood distribution is fitted.
 #' @seealso [plot_censored_cdf_bounds()], [declustering_sensitivity()]
 #' @references
+#' Helsel, D. R. *Statistics for Censored Environmental Data Using Minitab
+#' and R*, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+#' \doi{10.1002/9781118162729}
+#'
+#' Manski, C. F. Partial Identification with Missing Data: Concepts and
+#' Findings. *International Journal of Approximate Reasoning* 2005,
+#' 39 (2-3), 151-165. \doi{10.1016/j.ijar.2004.10.006}
+#'
 #' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
 #' @examples
 #' # Synthetic exact values, one nondetect and one over-range result, in ug/kg.

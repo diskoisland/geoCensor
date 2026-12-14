@@ -50,6 +50,9 @@ unsampled ground.
 Choose the cell size from the sampling spacing and the geology, not to
 minimise (or maximise) the resulting concentration estimate.
 \code{\link[=declustering_sensitivity]{declustering_sensitivity()}} shows how results change across cell sizes.
+The cell-weighting method follows Deutsch (1989). Diggle et al. (2010)
+discuss preferential sampling, where locations depend on the process
+being measured; these geometric weights do not fit that sampling model.
 }
 \examples{
 # Synthetic projected coordinates in metres, including a sampling cluster.
@@ -61,6 +64,14 @@ data.frame(samples, weight = w)
 sum(w)
 }
 \references{
+Deutsch, C. V. DECLUS: A FORTRAN 77 Program for Determining Optimum Spatial
+Declustering Weights. \emph{Computers & Geosciences} 1989, 15 (3), 325-332.
+\doi{10.1016/0098-3004(89)90043-5}
+
+Diggle, P. J.; Menezes, R.; Su, T.-L. Geostatistical Inference under
+Preferential Sampling. \emph{Journal of the Royal Statistical Society: Series C}
+2010, 59 (2), 191-232. \doi{10.1111/j.1467-9876.2009.00701.x}
+
 Deutsch, C. V. (2015). Cell Declustering Parameter Selection.
 \url{https://geostatisticslessons.com/lessons/celldeclustering}
 }

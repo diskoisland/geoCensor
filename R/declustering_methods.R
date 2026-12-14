@@ -76,6 +76,13 @@
 #'   message("Install optional package sf to run this declustering-method comparison.")
 #' }
 #' @references
+#' Deutsch, C. V. DECLUS: A FORTRAN 77 Program for Determining Optimum Spatial
+#' Declustering Weights. *Computers & Geosciences* 1989, 15 (3), 325-332.
+#' \doi{10.1016/0098-3004(89)90043-5}
+#'
+#' Isaaks, E. H.; Srivastava, R. M. *An Introduction to Applied Geostatistics*;
+#' Oxford University Press, 1989; Chapter 10 (declustering).
+#'
 #' Kish, L. (1965). *Survey Sampling*. Wiley, New York.
 #' @export
 declustering_method_sensitivity <- function(cohort, cell_sizes = c(5, 10, 20, 40, 80) * 1000,

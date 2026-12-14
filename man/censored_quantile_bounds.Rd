@@ -69,12 +69,26 @@ The bounds need not be values that actually occur in the data. \code{identified}
 only means the censoring doesn't affect that percentile of these records,
 not that the population percentile is known exactly. These bounds are not
 confidence intervals.
+
+Helsel (2012) supplies environmental-censoring background and Manski
+(2005) the general partial-identification framework. The calculation
+here directly bounds the supplied records; see \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}
+for its scope and distinction from distribution fitting.
 }
 \examples{
 x <- data.frame(detected_val = c(1, 2, NA),
   left_cen = c(FALSE, FALSE, TRUE), left_limit = c(NA, NA, 0.5),
   right_cen = FALSE, right_limit = NA_real_)
 censored_quantile_bounds(x, c(0, 0.1, 0.5, 1))$quantiles
+}
+\references{
+Helsel, D. R. \emph{Statistics for Censored Environmental Data Using Minitab
+and R}, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+\doi{10.1002/9781118162729}
+
+Manski, C. F. Partial Identification with Missing Data: Concepts and
+Findings. \emph{International Journal of Approximate Reasoning} 2005,
+39 (2-3), 151-165. \doi{10.1016/j.ijar.2004.10.006}
 }
 \seealso{
 \code{\link[=censored_band_bounds]{censored_band_bounds()}}, \code{\link[=censored_cdf_bounds]{censored_cdf_bounds()}}

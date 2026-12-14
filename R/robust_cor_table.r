@@ -24,6 +24,18 @@
 #'
 #' The input is usually a table with substituted nondetects (see
 #' [build_metals_wide()]); substitution creates ties that affect Spearman ranks.
+#'
+#' Spearman (1904) describes ordinary rank correlation, and Efron (1979)
+#' provides the ordinary-bootstrap foundation. The resampling unit here is
+#' one paired record.
+#' @references
+#' Spearman, C. (1904). The proof and measurement of association between two
+#' things. *The American Journal of Psychology* 15(1), 72-101.
+#' \doi{10.2307/1412159}
+#'
+#' Efron, B. (1979). Bootstrap methods: Another look at the jackknife.
+#' *The Annals of Statistics* 7(1), 1-26.
+#' \doi{10.1214/aos/1176344552}
 #' @examples
 #' # Synthetic numerical pairs; no censoring replacements are made here.
 #' set.seed(42)

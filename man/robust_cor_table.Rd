@@ -38,6 +38,10 @@ the same interval twice.
 
 The input is usually a table with substituted nondetects (see
 \code{\link[=build_metals_wide]{build_metals_wide()}}); substitution creates ties that affect Spearman ranks.
+
+Spearman (1904) describes ordinary rank correlation, and Efron (1979)
+provides the ordinary-bootstrap foundation. The resampling unit here is
+one paired record.
 }
 \examples{
 # Synthetic numerical pairs; no censoring replacements are made here.
@@ -52,4 +56,13 @@ x$Cu_mgkg[1:2] <- NA_real_
 # Few resamples keep this illustration quick; rows are resampled individually.
 robust_cor_table(x, target = "Ag_mgkg", metals = c("Cu_mgkg", "Pb_mgkg"),
                  n_boot = 49, min_pairs = 50)
+}
+\references{
+Spearman, C. (1904). The proof and measurement of association between two
+things. \emph{The American Journal of Psychology} 15(1), 72-101.
+\doi{10.2307/1412159}
+
+Efron, B. (1979). Bootstrap methods: Another look at the jackknife.
+\emph{The Annals of Statistics} 7(1), 1-26.
+\doi{10.1214/aos/1176344552}
 }

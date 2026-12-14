@@ -26,6 +26,12 @@
 #' zeros don't fail. Inputs are usually a table with substituted nondetects
 #' (see [build_metals_wide()]), which this function doesn't take into account.
 #' At least two non-constant elements are needed.
+#' @references
+#' Jolliffe, I. T. (2002). *Principal Component Analysis*, 2nd ed.
+#' Springer, New York. \doi{10.1007/b98835}
+#'
+#' R Core Team. `stats::prcomp`: Principal Components Analysis.
+#' \url{https://stat.ethz.ch/R-manual/R-release/library/stats/html/prcomp.html}
 #' @seealso [pca_coda()] for compositional (log-ratio) PCA with an optional
 #'   robust fit.
 #' @examples

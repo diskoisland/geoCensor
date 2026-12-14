@@ -52,6 +52,10 @@
 #'   failed fits) and leave out zero-weight rows.
 #'
 #' @references
+#' Helsel, D. R. *Statistics for Censored Environmental Data Using Minitab
+#' and R*, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+#' \doi{10.1002/9781118162729}
+#'
 #' Helsel, D. R. (1990). Less than obvious: Statistical treatment of data below
 #' the detection limit. *Environmental Science & Technology*, 24(12),
 #' 1766-1774. \doi{10.1021/es00082a001}

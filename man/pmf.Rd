@@ -122,11 +122,10 @@ Phan 2009, with weights \code{1 / s^2}): each factor's contributions and profile
 are updated in turn in closed form, keeping \code{G} and \code{F} non-negative. In
 robust mode the weights are recomputed after every sweep. Each sweep is
 followed by an extrapolation step (Ang and Gillis 2019) that is kept only
-if it lowers the objective the sweeps minimise; on the western-states traces
-model this reached a slightly
-lower Q in a quarter of the sweeps. This is an independent implementation
-written from the published method (Paatero and Tapper 1994; Norris et al.
-2014); it is not affiliated with or derived from EPA PMF 5.0 or the PMF2/ME-2
+if it lowers the objective the sweeps minimise. This is an independent
+implementation written from the published method (Paatero and Tapper 1994;
+Norris et al. 2014); it is not affiliated with or derived from EPA PMF 5.0
+or the PMF2/ME-2
 programs and uses none of their code. It is not the
 ME-2 engine behind EPA PMF 5.0, so solutions should agree in substance but
 not in run time or every digit. In robust mode the reweighting
@@ -155,7 +154,9 @@ sweep every censored value is replaced by the model's current value clipped
 into its interval, and the sweep fits to that. The clipped value is the
 closest point of the interval, so the censored objective can only fall,
 and at convergence each censored value contributes exactly its one-sided
-misfit. Nothing below a reporting limit is ever treated as if it had been
+misfit. Hunter and Lange (2004) describe the general majorization-minimization
+principle; this clipped-interval adaptation is implemented in geoCensor.
+Nothing below a reporting limit is ever treated as if it had been
 measured at L/2. EPA PMF 5.0 has no equivalent; its convention is the
 \code{censored = "substitute"} option of \code{\link[=pmf_inputs]{pmf_inputs()}}.
 
@@ -200,9 +201,14 @@ factor model with optimal utilization of error estimates of data values.
 Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
 Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;
 U.S. Environmental Protection Agency, 2014.
+\url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 
 Huber, P. J. Robust estimation of a location parameter. \emph{Annals of
 Mathematical Statistics} 1964, 35 (1), 73-101. \doi{10.1214/aoms/1177703732}
+
+Hunter, D. R.; Lange, K. A tutorial on MM algorithms.
+\emph{The American Statistician} 2004, 58 (1), 30-37.
+\doi{10.1198/0003130042836}
 
 Ang, A. M. S.; Gillis, N. Accelerating nonnegative matrix factorization
 algorithms using extrapolation. \emph{Neural Computation} 2019, 31 (2),

@@ -93,6 +93,10 @@ all_nd <- data.frame(detected_val = NA_real_, left_cen = TRUE,
 fit_cen_lognorm(all_nd)[c("method", "n_total", "geomean")]
 }
 \references{
+Helsel, D. R. \emph{Statistics for Censored Environmental Data Using Minitab
+and R}, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+\doi{10.1002/9781118162729}
+
 Helsel, D. R. (1990). Less than obvious: Statistical treatment of data below
 the detection limit. \emph{Environmental Science & Technology}, 24(12),
 1766-1774. \doi{10.1021/es00082a001}

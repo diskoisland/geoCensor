@@ -103,15 +103,10 @@ fits is \code{length(p) * folds * n_starts}, so this is slow on large data;
 
 Two cautions. Uncertainties tuned on all samples (and at one \code{p}) are used
 for every fold, so held-out samples have influenced their own uncertainty
-scale slightly. And the score need not behave smoothly in \code{p}: on the
-western-states data it was lowest at \code{p = 2}, highest at \code{p = 3} and had a
-local minimum at \code{p = 5}, in every fold and with several starts. That
-pattern came from the single element partition used for every fold and
-every \code{p}: it put Zr and Hf, the only tracers of one factor, in the same
-group, so that factor could not be estimated when they were held out and
-their two prediction errors dominated the score. Averaged over random
-partitions (or with \code{element_folds} equal to the number of elements) the
-score fell from \code{p = 2} and was flat from about 5 to 9. Elements that
+scale slightly. And the score need not behave smoothly in \code{p}: a single
+element partition can put all tracers of one factor in the same held-out
+group, so that factor cannot be estimated from the remaining elements.
+The held-out tracers can then dominate the prediction error. Elements that
 trace a factor together should not all be held out at once, so use several
 partitions and look at \code{element_scores}. Check the
 whole curve and the interpretability of the factors before choosing; a

@@ -77,12 +77,12 @@ the tuning converged.
 Lowering error fractions is allowed only with \code{inflate_only = FALSE}, and it
 can feed on itself: an element that the model fits closely, often because a
 factor has formed around it alone, gets a smaller uncertainty, so it weighs
-more, so the factor fits it even more closely. In the western-states data
-this turned Ca, Sr and Sb into one-element factors. Raising only avoids
+more, so the factor fits it even more closely. This feedback can create
+factors dominated by single elements. Raising only avoids
 that, at the cost of leaving elements fitted better than their starting
 fraction implies with a spread below 1. Because the MAD ignores the tails,
 Q/Qexp of a tuned fit can still be well above 1 when residuals are
-heavy-tailed (about 1.7-1.8 on the western-states data). A near-unit central
+heavy-tailed. A near-unit central
 spread does not identify the cause of that excess or establish that the
 model fits: heavy tails, structured residuals the model does not capture
 (lack of fit) and misspecified uncertainties can all contribute, and their
@@ -92,6 +92,9 @@ separately at different \code{p} is not comparable.
 Tuning uses the model it is tuning, so the result depends on \code{p}; Q from a
 tuned fit is not an independent test of \code{p}. Tune once at a reasonable \code{p},
 then compare numbers of factors with the tuned uncertainties held fixed.
+The underlying uncertainty conventions are described by Norris et al.
+(2014); the repeated MAD-based tuning rule here is a geoCensor heuristic,
+not an EPA PMF tuning algorithm.
 }
 \examples{
 \donttest{
@@ -110,6 +113,12 @@ tuned <- pmf_tune_uncertainty(inp, p = 2, n_starts = 2)
 print(tuned)
 round(tuned$inputs$error_fraction, 2)
 }
+}
+\references{
+Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
+Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;
+U.S. Environmental Protection Agency, 2014.
+\url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 }
 \seealso{
 \code{\link[=pmf_inputs]{pmf_inputs()}}, \code{\link[=pmf]{pmf()}}

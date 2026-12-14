@@ -83,10 +83,9 @@ down-weighted, because only a lower bound is known).
 Without \code{mdl}, an element with nondetects gets the lower of the median
 reporting limit of those nondetects and the 5th percentile of its exact
 values; an element with none gets its smallest exact value, so that the
-detection-limit term is negligible. The 5th-percentile cap matters when a few nondetects come from an older,
-less sensitive method: in the western-states sediment, 22 indium
-nondetects at 0.2 mg/kg sit beside thousands of measured values near
-0.05 mg/kg, and using 0.2 would swamp every indium value with noise. These
+detection-limit term is negligible. The 5th-percentile cap limits the
+influence of a few high reporting limits from an older, less sensitive
+method when many exact values from another method are much lower. These
 are assumptions about analytical precision, not measured uncertainties, so
 the absolute value of Q depends on them; compare runs with the same
 settings, or pass laboratory limits in \code{mdl}.
@@ -126,6 +125,7 @@ inputs$limits$upper[1, ]
 Norris, G.; Duvall, R.; Brown, S.; Bai, S. \emph{EPA Positive Matrix
 Factorization (PMF) 5.0 Fundamentals and User Guide}; EPA/600/R-14/108;
 U.S. Environmental Protection Agency, 2014.
+\url{https://www.epa.gov/air-research/epa-positive-matrix-factorization-50-fundamentals-and-user-guide}
 }
 \seealso{
 \code{\link[=pmf]{pmf()}}
