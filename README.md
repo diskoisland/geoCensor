@@ -67,34 +67,34 @@ reference results and figures are not supplied with these generic workflows.
 
 ## Install
 
-Install the supplied **1.3.1** source archive. Select the `.tar.gz` package,
-not the surrounding ZIP bundle:
-
-```r
-source_archive <- file.choose() # geoCensor_1.3.1.tar.gz
-install.packages(source_archive, repos = NULL, type = "source")
-```
-
-Restart R **after installation** (RStudio: Session > Restart R), then load the
-package. This clears cached help and lazy-load data from the previous build.
-
-```r
-library(geoCensor)
-packageVersion("geoCensor") # 1.3.1
-```
-
-The source package does not install missing dependencies automatically when
-`repos = NULL`; install any dependencies named in an installation error first.
-
-This 1.3.1 candidate is not yet published. **After the `v1.3.1` tag is approved
-and published**, the version-specific GitHub installation command will be:
+Install **1.3.1** from its GitHub release tag:
 
 ```r
 install.packages("remotes") # once, if remotes is not already installed
 remotes::install_github("diskoisland/geoCensor@v1.3.1", upgrade = "never")
 ```
 
-Restart R after either installation route, then confirm `packageVersion("geoCensor")`.
+Alternatively, download `geoCensor_1.3.1.tar.gz` from the
+[GitHub Releases page](https://github.com/diskoisland/geoCensor/releases)
+and install the source package:
+
+```r
+path <- file.choose() # select geoCensor_1.3.1.tar.gz
+install.packages(path, repos = NULL, type = "source")
+```
+
+The source package does not install missing dependencies automatically when
+`repos = NULL`; install any dependencies named in an installation error first.
+
+Restart R **after either installation route** (RStudio: Session > Restart R),
+then load the package. This clears cached help and lazy-load data from the
+previous build.
+
+```r
+library(geoCensor)
+packageVersion("geoCensor") # 1.3.1
+```
+
 See the [1.3.1 release notes and installation guide](docs/releases/v1.3.1.md).
 
 ## Try a small example

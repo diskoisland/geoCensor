@@ -43,8 +43,8 @@ boundary. Do not print credential values.
 Stage and upload only the allowlisted, credential-scanned environment metadata
 immediately after collection, before package checks or the public HF example.
 Disable the check action's raw check-result and snapshot uploads, including on
-failure. Keep full original release diagnostics in the approved private review
-process. Pull requests can change their code and metadata collectors: their
+failure. Keep full original release diagnostics in access-controlled storage.
+Pull requests can change their code and metadata collectors: their
 uploaded records are diagnostic and require independent release verification.
 Moving retention earlier protects against later test code changing those files;
 it does not turn a pull-request artifact into trusted release evidence.

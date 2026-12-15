@@ -1,7 +1,6 @@
 # geoCensor 1.3.1
 
-Final release candidate; not yet published. Includes the PCA, PMF and review
-corrections developed through 1.3.1.9006.
+PCA, PMF and review-workflow updates developed through 1.3.1.9006.
 
 ## Report output and repository checks
 
@@ -11,7 +10,7 @@ corrections developed through 1.3.1.9006.
   report rendering and file handling, not anomaly calculations.
 * Disable public CI uploads of full check directories and snapshots. Test
   output can still appear in public job logs, so those jobs use public or
-  synthetic inputs only. Full qualification diagnostics are retained privately.
+  synthetic inputs only.
 * Keep dependency-installation credentials empty and check their presence
   without printing values. Stage and upload environment diagnostics before
   package tests or example scripts run. Records produced by a pull request
@@ -232,10 +231,10 @@ corrections developed through 1.3.1.9006.
   Select all reported species by the project metadata, retain original source
   fields and record ordinals, audit support, compare 5/10/20 km declustering,
   and save results, figures, provenance and unavailable fits. The actual source
-  data are downloaded separately; no private research bundle is included.
-* Accept the final 1.2.0 version in installed commands, while checking the
-  required exported functions and arguments to reject incomplete earlier local
-  candidates with the same version label. Restart R after upgrading.
+  data are downloaded separately.
+* Accept version 1.2.0 in installed commands, while checking the required
+  exported functions and arguments to reject incomplete builds with the same
+  version label. Restart R after upgrading.
 * Spatial intervals remain experimental, and routine declustering-weighted
   confidence limits remain absent. The case study does not validate geological
   background, ore probabilities or contamination attribution.

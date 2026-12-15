@@ -74,9 +74,8 @@ getNamespaceVersion("geoCensor")
 ```
 
 The `.tar.gz` is the source installer on macOS, Linux and Windows (build tools
-may be needed). A review-bundle ZIP contains evidence and is not an R package
-installer. Use `packageDescription("geoCensor")` for package metadata; the archive
-filename is not a package name.
+may be needed). Use `packageDescription("geoCensor")` for package metadata;
+the archive filename is not a package name.
 
 | Installed workflow | Minimum package version |
 | --- | --- |
@@ -85,11 +84,9 @@ filename is not a package name.
 | `analyze_element_dataset.R` | 1.2.0 |
 | `export_chemistry.R` | 1.2.0 |
 
-These commands require the final 1.2.0 capabilities and are not supplied by
-v1.1.0. An earlier local candidate labeled 1.2.0 can lack those features;
-reinstall the checked release and restart R. Commands check capabilities as well
-as the version, so the final release is accepted without silently accepting an
-incomplete candidate. See the [release notes](../NEWS.md).
+These commands require geoCensor 1.2.0 or later. They check the required
+capabilities as well as the version to identify incomplete installations.
+Restart R after upgrading. See the [release notes](../NEWS.md).
 
 ## Quick start
 
