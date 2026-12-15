@@ -6,8 +6,10 @@ PCA, PMF and review-workflow updates developed through 1.3.1.9006.
 
 * Escape report titles, labels and provenance as HTML text. Generated map
   filenames are flat and unique; ordinary names such as `map_Ag.png` are
-  preserved. Existing output-file symbolic links are refused. This changes
-  report rendering and file handling, not anomaly calculations.
+  preserved. Existing output-file symbolic links are refused on macOS and
+  Linux. This changes report rendering and file handling, not anomaly calculations.
+* On Windows, R cannot detect symbolic links; use a fresh output folder with
+  `write_anomaly_report()` and `export_usgs_chemistry()`.
 * Disable public CI uploads of full check directories and snapshots. Test
   output can still appear in public job logs, so those jobs use public or
   synthetic inputs only.

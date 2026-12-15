@@ -15,7 +15,8 @@ write_anomaly_report(
 \item{report}{An \code{\link[=anomaly_report]{anomaly_report()}} result.}
 
 \item{dir}{Output folder; created if needed. Existing files of the same
-names are overwritten. Existing output-file symbolic links are refused.}
+names are overwritten. Existing symbolic links are refused on macOS and
+Linux; on Windows, R cannot detect them, so use a fresh output folder.}
 
 \item{title}{Report title, displayed as plain text.}
 

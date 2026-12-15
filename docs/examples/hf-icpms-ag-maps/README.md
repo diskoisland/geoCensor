@@ -1,5 +1,12 @@
 # Silver maps from HF ICP-MS and residue-sintering analyses
 
+> **Not the manuscript analysis.** This example uses a different cohort and
+> estimator from the silver analysis in the authors' manuscript (in review).
+> The manuscript uses a western-states, low-reporting-limit (≤0.5 mg/kg) HF
+> ICP-MS cohort from Granitto et al. (2026), with weighted empirical statistics
+> rather than fitted lognormal means. Values here differ and should not be cited
+> as the manuscript's results.
+
 This example maps silver in the supplied USGS national geochemical archive,
 using **20 km cells** and a shared **blue–yellow–red, logarithmic
 0.05–0.30 mg/kg scale**. It includes the full pooled soil/sediment cohort and

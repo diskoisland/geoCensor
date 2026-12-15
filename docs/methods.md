@@ -742,7 +742,7 @@ The geoCensor package **does not include geochemical data**. Instead, it is desi
 If you use geoCensor, please cite it. The repository includes citation metadata in [`CITATION.cff`](../CITATION.cff):
 
 > Edwards, R. (2026). *geoCensor: Censoring-Aware Analysis of USGS National
-> Geochemical Database Data* (version 1.2.0). https://github.com/diskoisland/geoCensor
+> Geochemical Database Data* (version 1.3.1). https://github.com/diskoisland/geoCensor
 
 ## License
 

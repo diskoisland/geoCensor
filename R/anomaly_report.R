@@ -436,7 +436,8 @@ print.geocensor_anomaly_report <- function(x, ...) {
 #'
 #' @param report An [anomaly_report()] result.
 #' @param dir Output folder; created if needed. Existing files of the same
-#'   names are overwritten. Existing output-file symbolic links are refused.
+#'   names are overwritten. Existing symbolic links are refused on macOS and
+#'   Linux; on Windows, R cannot detect them, so use a fresh output folder.
 #' @param title Report title, displayed as plain text.
 #' @param borders Draw US state borders on the maps (needs `maps`).
 #' @return The paths written, invisibly.

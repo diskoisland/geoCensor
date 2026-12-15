@@ -16,7 +16,8 @@ export_usgs_chemistry(
 
 \item{output_dir}{Path of a new folder to create. Its parent folder must
 already exist, and nothing may exist at the path itself (not even an empty
-folder or a link).}
+folder or a link). Existing symbolic links are refused on macOS and Linux;
+on Windows, R cannot detect them, so use a fresh output folder.}
 
 \item{elements}{\code{NULL} to copy every record, or the species labels to keep.
 Labels must be unique and non-blank; matching is exact and case-sensitive.}

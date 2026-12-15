@@ -34,6 +34,8 @@ It includes downloadable aggregate results, figures and a reproduction script.
 The national comparison uses 20, 40 and 80 km cells; state summaries retain
 5, 10 and 20 km sensitivity. Missing estimates remain missing, and the guide
 explains the limits imposed by censoring, analytical methods and sampling support.
+This is a separate demonstration; it is not the cohort or the estimates reported
+in the authors' manuscript.
 
 The [HF ICP-MS silver maps](https://github.com/diskoisland/geoCensor/blob/main/docs/examples/hf-icpms-ag-maps/README.md) provide a
 downloadable CC0 cohort RDS and R code for pooled, soil and sediment maps in
@@ -56,7 +58,7 @@ reference results and figures are not supplied with these generic workflows.
 | --- | --- |
 | Try the package without downloading data | [Small synthetic example below](#try-a-small-example) |
 | Reproduce the sediment figures | [Inputs, script and output guide](https://github.com/diskoisland/geoCensor/blob/main/docs/examples/README.md) |
-| Compare national and state Ag estimates with spatial weights | [Silver declustering example](https://github.com/diskoisland/geoCensor/blob/main/docs/examples/national-state-silver.md) |
+| Compare national and state Ag estimates with spatial weights (separate demonstration, not the manuscript analysis) | [Silver declustering example](https://github.com/diskoisland/geoCensor/blob/main/docs/examples/national-state-silver.md) |
 | Explore 20 km Ag maps with a bundled, licensed data cohort | [HF ICP-MS map example](https://github.com/diskoisland/geoCensor/blob/main/docs/examples/hf-icpms-ag-maps/README.md) |
 | Try empirical bands and weighted Ag/Au associations | [Synthetic examples and input guide](vignettes/manuscript-examples.Rmd) |
 | Explore compositional PCA and positive matrix factorization | [PCA and PMF entry points below](#explore-pca-and-pmf) |

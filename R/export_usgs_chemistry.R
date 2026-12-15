@@ -7,7 +7,8 @@
 #' @param chem_csv Path to a local chemistry CSV.
 #' @param output_dir Path of a new folder to create. Its parent folder must
 #'   already exist, and nothing may exist at the path itself (not even an empty
-#'   folder or a link).
+#'   folder or a link). Existing symbolic links are refused on macOS and Linux;
+#'   on Windows, R cannot detect them, so use a fresh output folder.
 #' @param elements `NULL` to copy every record, or the species labels to keep.
 #'   Labels must be unique and non-blank; matching is exact and case-sensitive.
 #' @param chunk_size Number of records parsed per batch. Default 10000.

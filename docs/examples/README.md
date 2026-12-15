@@ -2,8 +2,8 @@
 
 | Example | What it demonstrates |
 | --- | --- |
-| [National and state silver](national-state-silver.md) | Soil and sediment analyzed separately; cell declustering, grid sensitivity and unavailable estimates. Includes public aggregate tables and a standalone reproduction script. |
-| [HF ICP-MS silver maps](hf-icpms-ag-maps/README.md) | Downloadable CC0 cohort RDS; pooled, soil and sediment maps in fixed 20 km cells, western close-ups and a fresh R refit. |
+| [National and state silver](national-state-silver.md) | Soil and sediment analyzed separately; cell declustering, grid sensitivity and unavailable estimates. Includes public aggregate tables and a standalone reproduction script. Separate demonstration; not the manuscript analysis. |
+| [HF ICP-MS silver maps](hf-icpms-ag-maps/README.md) | Downloadable CC0 cohort RDS; pooled, soil and sediment maps in fixed 20 km cells, western close-ups and a fresh R refit. Separate demonstration; not the manuscript analysis. |
 | [Upper Illinois metals](illinois-metals.md) | Project-level sediment summaries with censoring, spatial weights and multiple elements. |
 | [Wisconsin metals](wisconsin-metals.md) | Semiquantitative methods and limited measurement information in a sediment project. |
 
