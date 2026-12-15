@@ -1,7 +1,7 @@
 Package: geoCensor
 Title: Censoring-Aware Analysis of USGS National Geochemical Database
         Data
-Version: 1.3.1
+Version: 1.3.1.9000
 Authors@R: person("Ross", "Edwards", email = "pedwards5@wisc.edu", role = c("aut", "cre"))
 Author: Ross Edwards [aut, cre]
 Maintainer: Ross Edwards <pedwards5@wisc.edu>
