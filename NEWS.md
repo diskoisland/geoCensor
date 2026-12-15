@@ -1,3 +1,7 @@
+# geoCensor (development version)
+
+* Simplify the README; example pages are no longer linked from it.
+
 # geoCensor 1.3.1
 
 PCA, PMF and review-workflow updates developed through 1.3.1.9006.
