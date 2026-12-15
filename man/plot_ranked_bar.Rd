@@ -2,7 +2,7 @@
 % Please edit documentation in R/map_plot.r
 \name{plot_ranked_bar}
 \alias{plot_ranked_bar}
-\title{Ranked barplot of state-level geomeans (log scale)}
+\title{Ranked plot of state geometric means}
 \usage{
 plot_ranked_bar(
   mle_state_df,
@@ -11,12 +11,25 @@ plot_ranked_bar(
 )
 }
 \arguments{
-\item{mle_state_df}{Output of mle_by_state().}
+\item{mle_state_df}{Result of \code{\link[=mle_by_state]{mle_by_state()}}.}
 
-\item{unit_label}{Label to show on y-axis.}
+\item{unit_label}{Unit for the axis label. Default \code{"ug kg^-1"}.}
 
 \item{title}{Plot title.}
 }
+\value{
+A ggplot object. The axis label always says "Silver", whatever the
+element.
+}
 \description{
-Ranked barplot of state-level geomeans (log scale)
+One point per state with its 95\% confidence interval, states ordered by
+geometric mean, on a log scale.
+}
+\examples{
+# Synthetic concentrations and intervals, not measured state estimates.
+state_fit <- data.frame(
+  state = c("CA", "NV", "UT"), geomean = c(75, 100, 125),
+  ci_low = c(60, 80, 100), ci_high = c(95, 125, 155)
+)
+plot_ranked_bar(state_fit, title = "Synthetic Ag demonstration")
 }

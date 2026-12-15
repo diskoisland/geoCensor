@@ -1,0 +1,6 @@
+# Review ownership; enforcement requires an administrator-approved branch rule.
+/.github/ @diskoisland
+/scripts/security/ @diskoisland
+/.Rbuildignore @diskoisland
+/SECURITY.md @diskoisland
+/docs/security-maintenance.md @diskoisland

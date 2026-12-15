@@ -2,16 +2,21 @@
 % Please edit documentation in R/States.r
 \name{norm_state}
 \alias{norm_state}
-\title{Normalize state names to USPS codes}
+\title{Convert US state names to two-letter codes}
 \usage{
 norm_state(x)
 }
 \arguments{
-\item{x}{Character vector of state names or abbreviations}
+\item{x}{State names or codes.}
 }
 \value{
-Uppercase 2-letter state abbreviations, or NA
+Two-letter codes. Blanks, unrecognised names, and places that
+aren't one of the 50 states (DC and territories included) become \code{NA}.
 }
 \description{
-Normalize state names to USPS codes
+Accepts full state names in any capitalisation, or two-letter codes, and
+returns upper-case postal codes.
+}
+\examples{
+norm_state(c("Nevada", " id ", "new mexico", "", NA, "unknown"))
 }

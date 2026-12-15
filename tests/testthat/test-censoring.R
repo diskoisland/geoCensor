@@ -57,3 +57,27 @@ test_that("fit_lognorm_with_quants returns fitted quantiles in mg/kg", {
   expect_true(is.finite(fit$median))
   expect_true(fit$p90 > fit$median)
 })
+
+test_that("survreg encoding preserves physical bounds and supports older survival", {
+  x <- data.frame(detected_val = c(NA, NA, 80, 100, 120, 150, 200, NA),
+    left_cen = c(TRUE, TRUE, rep(FALSE, 6)),
+    left_limit = c(40, 60, rep(NA_real_, 6)),
+    right_cen = c(rep(FALSE, 7), TRUE),
+    right_limit = c(rep(NA_real_, 7), 300))
+  intervals <- .censored_intervals(x, "detected_val", "left_cen", "left_limit",
+    "right_cen", "right_limit", "test")
+  expect_equal(intervals$lower[1:2], c(0, 0))
+  positive <- .survreg_interval_response(intervals$lower, intervals$upper, "lognormal")
+  expect_equal(unclass(positive)[, "status"], c(2, 2, rep(1, 5), 0))
+  # A full-real-line diagnostic keeps the physical zero bound as an interval;
+  # rewriting it as unbounded censoring would change that model's likelihood.
+  gaussian <- .survreg_interval_response(intervals$lower, intervals$upper, "gaussian")
+  expect_equal(unclass(gaussian)[1:2, "status"], c(3, 3))
+  expect_equal(intervals$lower[1:2], c(0, 0))
+  fit <- fit_cen_lognorm(x)
+  expect_equal(fit$method, "survreg_lognormal_MLE_L+R")
+  expect_true(is.finite(fit$geomean))
+  alternatives <- compare_censored_distributions(x)
+  expect_true(all(alternatives$converged))
+  expect_true(all(is.finite(alternatives$AIC)))
+})

@@ -2,35 +2,58 @@
 % Please edit documentation in R/parse_usgs_q.r
 \name{parse_usgs_q}
 \alias{parse_usgs_q}
-\title{Parse USGS NGDB qvalue + qualifier into censoring fields}
+\title{Turn NGDB reported values and qualifiers into censoring fields}
 \usage{
 parse_usgs_q(qvalue, qualifier = NULL)
 }
 \arguments{
-\item{qvalue}{Numeric or character vector of qvalues.}
+\item{qvalue}{Reported values, as numbers or text.}
 
-\item{qualifier}{Optional character vector (e.g. "<", "L", ">", "G").}
+\item{qualifier}{Optional qualifier codes, the same length as \code{qvalue}, for
+example \code{"<"}, \code{"L"}, \code{">"} or \code{"G"}. Case and surrounding spaces are
+ignored.}
 }
 \value{
-A tibble with columns:
-\itemize{
-\item detected_val
-\item left_cen, left_limit
-\item right_cen, right_limit
-Invalid values, unknown qualifiers, and conflicting censoring encodings are
-excluded from numerical fields and identified in \code{validation_status}.
-Only blank/missing, \code{L}, \code{N}, \code{<}, \code{G}, and \code{>} qualifiers are accepted.
-}
+A tibble with \code{detected_val}, \code{left_cen}, \code{left_limit}, \code{right_cen},
+\code{right_limit} and \code{validation_status}. A record that can't be used gets no
+value or limits, and \code{validation_status} says why: \code{missing_value},
+\code{invalid_value}, \code{unknown_qualifier}, \code{invalid_limit} (zero or negative),
+\code{nonpositive_detection}, or \code{conflicting_qualifiers} (coded as both below
+and above a limit). Usable records are \code{usable}.
 }
 \description{
-Parse USGS NGDB qvalue + qualifier into censoring fields
+Reads the USGS NGDB conventions for nondetects and over-range values and
+returns one row per input value, ready for the censored fits.
 }
 \details{
-Rules implemented (USGS NGDB style):
+The rules:
 \itemize{
-\item qvalue < 0  → left-censored at LOD = abs(qvalue)
-\item qvalue text ending ".1111" or ".11111" → right-censored at upper limit, numeric part
-\item qualifier "<", "L", or "N" → left-censored, limit from numeric qvalue
-\item qualifier ">" or "G" → right-censored, limit from numeric qvalue
+\item A negative value is a nondetect, with a reporting limit equal to its
+absolute value (\code{-0.5} means below 0.5).
+\item A value ending in \code{.1111} or \code{.11111} is above an upper limit; the limit
+is the number in front of the suffix (\code{2000.1111} means above 2000).
+\item Qualifier \code{<}, \code{L} or \code{N} marks a nondetect, with the limit taken from
+the value.
+\item Qualifier \code{>} or \code{G} marks an over-range value, with the limit taken from
+the value.
+\item Anything else with a positive value is an exact measurement.
 }
+
+Only blank or missing, \code{L}, \code{N}, \code{<}, \code{G} and \code{>} qualifiers are accepted.
+}
+\examples{
+# Synthetic reported values: exact, left-censored and right-censored.
+parsed <- parse_usgs_q(
+  c("0.12", "-0.05", "10.1111", "2", "0.5", "bad"),
+  qualifier = c(NA, NA, NA, "G", "L", NA)
+)
+parsed
+}
+\references{
+Archive context (record the version and encoding rules of the actual
+source export separately):
+Granitto, M.; Goldman, M. A.; Labay, K.; San Juan, C. A.; Azain, J. S.;
+Rozinek, T. R. \emph{Geochemical Data for Rock, Sediment, Soil, and Mineral
+Samples, United States and Territories, 1962 to 2023};
+U.S. Geological Survey data release, 2026. \doi{10.5066/P1FXE9GK}
 }

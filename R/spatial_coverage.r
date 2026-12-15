@@ -1,25 +1,32 @@
-#' Summarise spatial coverage by state
+#' How widely each state's samples are spread
 #'
-#' Counts valid coordinate records and occupied latitude/longitude grid cells by
-#' state. This is a lightweight diagnostic for whether a state-level estimate is
-#' supported by broad spatial coverage or by many samples clustered in fewer
-#' places.
+#' A quick check on whether a state-level estimate rests on samples spread
+#' across the state or on many samples bunched in a few places. Counts records
+#' with valid coordinates and the latitude/longitude grid cells they occupy.
 #'
 #' @param df Data frame with state and coordinate columns.
-#' @param state_col Name of the state column. Defaults to `"state"`.
-#' @param lat_col Name of the latitude column. Defaults to `"lat_wgs84"`.
-#' @param lon_col Name of the longitude column. Defaults to `"long_wgs84"`.
-#' @param grid_deg Grid-cell size in decimal degrees. Defaults to `0.5`.
+#' @param state_col State column. Default `"state"`.
+#' @param lat_col Latitude column. Default `"lat_wgs84"`.
+#' @param lon_col Longitude column. Default `"long_wgs84"`.
+#' @param grid_deg Grid-cell size in decimal degrees. Default 0.5.
 #'
-#' @return A tibble with one row per state and columns for valid coordinate
-#'   count, occupied grid-cell count, average samples per occupied cell, latitude
-#'   and longitude ranges, and bounding-box area in square degrees.
+#' @return A tibble with one row per state: records with valid coordinates,
+#'   occupied grid cells, average records per occupied cell, latitude and
+#'   longitude ranges, and bounding-box area in square degrees.
 #' @details
-#' `spatial_coverage_by_state()` is a screening metric, not an area-weighted
-#' sampling-design estimator. Larger `occupied_grid_cells` and lower
-#' `samples_per_grid_cell` generally indicate broader spatial spread for a given
-#' sample count. The `bbox_area_deg2` column is useful for spotting very narrow
-#' spatial footprints, but it should not be interpreted as land area.
+#' This is a screening number, not an area-weighted sampling design. For the
+#' same number of records, more occupied cells and fewer records per cell mean
+#' a wider spread. `bbox_area_deg2` helps spot very narrow footprints but is not
+#' a land area. For projected, origin-averaged cells, use
+#' [spatial_cell_weights()] or [declustering_sensitivity()].
+#' @examples
+#' # Fictional locations illustrate the coverage summary, not state estimates.
+#' locations <- data.frame(
+#'   state = rep(c("NV", "UT"), each = 3),
+#'   lat_wgs84 = c(38, 38.1, 40, 38, 39, NA_real_),
+#'   long_wgs84 = c(-117, -117.1, -115, -112, -111, -111)
+#' )
+#' spatial_coverage_by_state(locations, grid_deg = 0.5)
 #' @export
 spatial_coverage_by_state <- function(df,
                                       state_col = "state",
@@ -60,7 +67,7 @@ spatial_coverage_by_state <- function(df,
   }
   points <- tibble::tibble(
     state = trimws(as.character(df[[state_col]])),
-    # Parse labels rather than factor level numbers when coordinates are factors.
+    # If coordinates arrive as factors, read their labels, not the level numbers.
     lat = coordinate_numeric(df[[lat_col]]),
     lon = coordinate_numeric(df[[lon_col]])
   ) %>%

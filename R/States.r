@@ -1,8 +1,14 @@
-#' Normalize state names to USPS codes
+#' Convert US state names to two-letter codes
 #'
-#' @param x Character vector of state names or abbreviations
+#' Accepts full state names in any capitalisation, or two-letter codes, and
+#' returns upper-case postal codes.
 #'
-#' @return Uppercase 2-letter state abbreviations, or NA
+#' @param x State names or codes.
+#'
+#' @return Two-letter codes. Blanks, unrecognised names, and places that
+#'   aren't one of the 50 states (DC and territories included) become `NA`.
+#' @examples
+#' norm_state(c("Nevada", " id ", "new mexico", "", NA, "unknown"))
 #' @export
 norm_state <- function(x) {
   x <- as.character(x)

@@ -1,46 +1,75 @@
-#' Audit source-summary precision without replacing reported values
+#' Compare reported values with the first entry of the USGS summary
 #'
-#' Compare a reported value with the first value/method entry in its USGS-style
-#' summary. Source-value candidates require explicit matching method codes and
-#' compatible usable censoring encodings. No input value or row is changed.
+#' USGS exports give each result a reported value and, in a `summary` field,
+#' the original analyses behind it, best-ranked first. This compares the
+#' reported value with that first entry, so rounding, disagreements and lost
+#' upper-limit codes show up. Nothing in the input is changed.
 #'
-#' @param df A data frame containing reported chemistry.
-#' @param value_col Name of the reported value column; it must exist.
-#' @param method_col Name of the method-code column. Missing codes are reported.
-#' @param summary_col Name of the semicolon-separated value/method summary column.
-#' @param qualifier_col Optional qualifier column name; absent columns are treated
-#'   as unspecified qualifiers by [parse_usgs_q()].
-#' @return The input as a tibble with eight audit columns:
-#'   `summary_first_value_raw`, `summary_first_method_raw`,
-#'   `summary_method_matches`, `summary_reported_coding_status`,
-#'   `summary_entry_coding_status`, `summary_qvalue_candidate`,
-#'   `summary_numeric_delta` and `summary_precision_status`.
+#' @param df Data frame of reported chemistry.
+#' @param value_col Reported-value column. Default `"qvalue"`. Must exist.
+#' @param method_col Method-code column. Default `"amethod"`. Missing codes are
+#'   reported, not filled in.
+#' @param summary_col Summary column, entries separated by semicolons, each
+#'   written as `value,method`. Default `"summary"`.
+#' @param qualifier_col Qualifier column. Default `"qualifier"`. If absent,
+#'   qualifiers are treated as missing by [parse_usgs_q()].
+#' @return `df` as a tibble with eight columns added:
+#'   * `summary_first_value_raw`, `summary_first_method_raw`: the first entry's
+#'     value and method, as text.
+#'   * `summary_method_matches`: whether the methods agree (`NA` if either is
+#'     unknown).
+#'   * `summary_reported_coding_status`, `summary_entry_coding_status`: the
+#'     [parse_usgs_q()] status of the reported value and of the summary value.
+#'   * `summary_qvalue_candidate`: the summary value, where a comparison was
+#'     possible.
+#'   * `summary_numeric_delta`: summary minus reported (see Details).
+#'   * `summary_precision_status`: the outcome (see Details).
+#'
+#'   These column names must not already exist in `df`.
 #' @details
-#' Only the first summary entry is inspected; it must contain one numeric value
-#' and one method separated by a comma. Method matching ignores case and surrounding
-#' whitespace. Blank, missing and literal `UNKNOWN` method labels do not establish
-#' method association, even if repeated in both fields. Missing method information
-#' is never filled from the summary.
+#' Only the first summary entry is used, and it must hold exactly one value and
+#' one method separated by a comma. Methods are compared ignoring case and
+#' spaces. A missing, blank or `UNKNOWN` method never counts as a match, even
+#' if both fields say the same thing.
 #'
-#' A candidate is review evidence, not an automatically recovered measurement or
-#' cleared model input. `different_reported_value` and `different_reported_limit`
-#' expose source discrepancies without selecting either representation. An explicit
-#' upper-censoring suffix that rounds to the reported value receives
-#' `summary_upper_limit_evidence`. Other censoring-class conflicts expose no
-#' candidate. Unknown qualifiers and nonpositive uncensored reported values remain
-#' unusable according to [parse_usgs_q()].
+#' `summary_precision_status`, checked in this order:
+#' * `not_available_summary`: no summary.
+#' * `unparsed_summary`: the first entry isn't a single `value,method` pair.
+#' * `method_information_missing`: either method is missing or `UNKNOWN`.
+#' * `method_mismatch`: the methods differ.
+#' * `reported_coding_needs_review`: the reported value isn't usable.
+#' * `summary_coding_needs_review`: the summary value isn't usable.
+#' * `summary_upper_limit_evidence`: the summary value carries the `.1111`
+#'   upper-limit code and rounds (to two decimals) to the reported value, and
+#'   the reported value is neither a nondetect nor already that same upper
+#'   limit. This is the case
+#'   [build_element()] uses to recover lost upper limits.
+#' * `censoring_encoding_difference`: the two disagree about censoring in some
+#'   other way.
+#' * `same_reported_value`: the two match exactly.
+#' * `different_reported_limit`, `different_reported_value`: both are censored
+#'   the same way (or both exact) but the limit or value differs. Neither is
+#'   chosen over the other.
 #'
-#' `summary_numeric_delta` is the summary concentration or censoring limit minus
-#' its reported counterpart, in unchanged input units. For upper-limit evidence
-#' on an otherwise unqualified reported value, the numeric reported value is used
-#' as the counterpart. The candidate retains the summary's encoded numeric value,
-#' including a negative lower-limit code or explicit upper suffix.
+#' `summary_numeric_delta` is the summary concentration or limit minus the
+#' reported one, in the input units. For upper-limit evidence on an unqualified
+#' reported value, the reported number itself is the comparison.
+#' `summary_qvalue_candidate` keeps the summary's coded number as written,
+#' including a negative nondetect code or the upper-limit suffix.
 #'
-#' This audit does not establish analytical accuracy, measurement precision,
-#' specimen/site identity, digest recovery, sampling independence or confidence
-#' coverage. It does not alter existing parser or estimator behavior. Derived
-#' audit columns must not already exist in the input. Spatial limits remain
-#' experimental.
+#' A candidate is something to review, not a corrected value. This audit says
+#' nothing about accuracy, precision, sample or site identity, digestion
+#' recovery, independence or confidence-interval coverage, and it doesn't
+#' change how values are parsed or estimated elsewhere.
+#' @examples
+#' # Fictional source rows show rounding and a retained upper-limit code.
+#' reports <- data.frame(
+#'   qvalue = c("0.1", "10.11", "-0.2"), amethod = "MS_HF_UT",
+#'   summary = c("0.103,MS_HF_UT", "10.1111,MS_HF_UT", "-0.2,MS_HF_UT")
+#' )
+#' audit <- audit_summary_precision(reports)
+#' audit[c("qvalue", "summary_qvalue_candidate", "summary_precision_status")]
+#' # Candidates are review evidence; the original qvalue column is unchanged.
 #' @export
 audit_summary_precision <- function(df, value_col = "qvalue", method_col = "amethod",
                                     summary_col = "summary", qualifier_col = "qualifier") {

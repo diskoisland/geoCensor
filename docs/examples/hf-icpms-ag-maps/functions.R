@@ -8,14 +8,83 @@ hf_require <- function(packages) {
 
 hf_read <- function(directory) {
   hf_require(c('jsonlite','digest'))
+  if(!is.character(directory) || length(directory)!=1L || is.na(directory) ||
+     !nzchar(directory) || !dir.exists(directory))
+    stop('Example directory must be one existing directory',call.=FALSE)
   manifest <- jsonlite::read_json(file.path(directory,'manifest.json'),simplifyVector=TRUE)
-  for(i in seq_len(nrow(manifest$files))) {
-    f <- file.path(directory,manifest$files$file[i])
-    if(!file.exists(f) || digest::digest(file=f,algo='sha256')!=manifest$files$sha256[i])
+  if(!is.list(manifest) || anyDuplicated(names(manifest)))
+    stop('Malformed example manifest',call.=FALSE)
+  files <- manifest$files
+  if(!is.data.frame(files) || !nrow(files) || anyDuplicated(names(files)) ||
+     !all(c('file','sha256') %in% names(files)))
+    stop('Manifest files must name each checked input and its SHA256',call.=FALSE)
+  file_names <- files$file
+  if(!is.character(file_names) || anyNA(file_names) || any(!nzchar(file_names)) ||
+     any(file_names!=trimws(file_names)) || any(file_names %in% c('.','..')) ||
+     any(grepl('/',file_names,fixed=TRUE) |
+         grepl(intToUtf8(92L),file_names,fixed=TRUE) |
+         grepl(':',file_names,fixed=TRUE) | grepl('[[:cntrl:]]',file_names) |
+         grepl('[. ]$',file_names)) ||
+     any(toupper(sub('[.].*$','',file_names)) %in%
+         c('CON','PRN','AUX','NUL',paste0('COM',1:9),paste0('LPT',1:9))) ||
+     anyDuplicated(tolower(file_names)))
+    stop('Manifest input names must be safe unique basenames',call.=FALSE)
+  if(!is.character(files$sha256) || anyNA(files$sha256) ||
+     any(!grepl('^[A-Fa-f0-9]{64}$',files$sha256)))
+    stop('Manifest input SHA256 values must be 64 hexadecimal characters',call.=FALSE)
+  # These two serialized roles belong to this frozen, reviewed example.
+  # A new dataset needs a new reviewed pin, not just a self-edited manifest.
+  # Obtain the executable code and manifest from a trusted, verified commit:
+  # checksum self-consistency alone does not authenticate their publisher.
+  required <- c(
+    'data.RDS'='fe05a9f15c530947199a45af4b846cf20dafe9d8d4d55e47e28409fc32fae45c',
+    'reference-cells.RDS'='4b65e8d2c7cab2385daac46477c04d3adf5cf865df8e7bdd0e777bd2804bdc85'
+  )
+  required_bytes <- c('data.RDS'=1512576,'reference-cells.RDS'=275124)
+  if(!all(names(required) %in% file_names))
+    stop('Manifest must cover data.RDS and reference-cells.RDS before loading',call.=FALSE)
+  if(any(tolower(files$sha256[match(names(required),file_names)])!=unname(required)))
+    stop('Manifest serialized-input hashes differ from the reviewed example',call.=FALSE)
+  if('bytes' %in% names(files)) {
+    if(!is.numeric(files$bytes) ||
+       any(!is.na(files$bytes) & (!is.finite(files$bytes) | files$bytes<0 |
+                                files$bytes!=floor(files$bytes))))
+      stop('Manifest byte counts must be nonnegative whole numbers when supplied',call.=FALSE)
+  }
+  read_role_bytes <- function(path,size) {
+    con <- file(path,'rb');on.exit(close(con))
+    readBin(con,what='raw',n=size+1)
+  }
+  verified <- list()
+  for(i in seq_len(nrow(files))) {
+    f <- file.path(directory,file_names[i])
+    link <- Sys.readlink(f)
+    info <- file.info(f)
+    if(!file.exists(f) || !file_test('-f',f) || is.na(info$isdir) || info$isdir ||
+       (!is.na(link) && nzchar(link)))
+      stop('Missing, nonregular or linked bundled input: ',basename(f),call.=FALSE)
+    if('bytes' %in% names(files) && !is.na(files$bytes[i]) && info$size!=files$bytes[i])
+      stop('Bundled input byte count differs: ',basename(f),call.=FALSE)
+    if(file_names[i] %in% names(required)) {
+      size <- required_bytes[[file_names[i]]]
+      if(info$size!=size)
+        stop('Serialized input size differs from the reviewed example: ',basename(f),call.=FALSE)
+      bytes <- read_role_bytes(f,size)
+      hash <- digest::digest(bytes,algo='sha256',serialize=FALSE)
+      if(length(bytes)!=size || hash!=tolower(files$sha256[i]))
+        stop('Missing or changed bundled input: ',basename(f),call.=FALSE)
+      verified[[file_names[i]]] <- bytes
+    } else if(digest::digest(file=f,algo='sha256')!=tolower(files$sha256[i]))
       stop('Missing or changed bundled input: ',basename(f),call.=FALSE)
   }
-  list(data=readRDS(file.path(directory,'data.RDS')),
-       reference=readRDS(file.path(directory,'reference-cells.RDS')),manifest=manifest)
+  # Deserialize the captured verified bytes, not a path that could change
+  # after hashing. Both pinned published files use XZ-compressed RDS v2.
+  deserialize_role <- function(bytes) {
+    con <- rawConnection(memDecompress(bytes,type='xz'),'rb');on.exit(close(con))
+    readRDS(con)
+  }
+  list(data=deserialize_role(verified[['data.RDS']]),
+       reference=deserialize_role(verified[['reference-cells.RDS']]),manifest=manifest)
 }
 
 hf_observations <- function(data) {

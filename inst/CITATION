@@ -1,0 +1,25 @@
+bibentry(
+  bibtype = "Manual",
+  title = "{geoCensor}: Censoring-Aware Analysis of {USGS} National Geochemical Database Data",
+  author = person("Ross", "Edwards", email = "pedwards5@wisc.edu"),
+  year = sub("-.*", "", if (!is.null(meta$Date)) meta$Date else if (!is.null(meta$Packaged)) meta$Packaged else format(Sys.Date(), "%Y")),
+  note = sprintf("R package version %s", meta$Version),
+  url = "https://github.com/diskoisland/geoCensor",
+  textVersion = sprintf(paste0("Edwards, R. geoCensor: Censoring-Aware Analysis of USGS National ",
+                               "Geochemical Database Data. R package version %s. ",
+                               "https://github.com/diskoisland/geoCensor"), meta$Version)
+)
+
+bibentry(
+  bibtype = "Misc",
+  header = "Please also cite the USGS data you analyse, for example:",
+  title = "Geochemical data for rock, sediment, soil, and mineral samples, {United States} and territories, 1962 to 2023",
+  author = c(person("Matthew", "Granitto"), person(c("Margaret", "A."), "Goldman"), person("Keith", "Labay"),
+             person(c("Carma", "A."), "San Juan"), person(c("Jaime", "S."), "Azain"), person(c("Toni", "R."), "Rozinek")),
+  year = "2026",
+  howpublished = "U.S. Geological Survey data release",
+  doi = "10.5066/P1FXE9GK",
+  textVersion = paste0("Granitto, M., Goldman, M.A., Labay, K., San Juan, C.A., Azain, J.S. and Rozinek, T.R. (2026). ",
+                       "Geochemical data for rock, sediment, soil, and mineral samples, United States and territories, ",
+                       "1962 to 2023. U.S. Geological Survey data release. https://doi.org/10.5066/P1FXE9GK")
+)

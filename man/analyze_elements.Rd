@@ -2,7 +2,7 @@
 % Please edit documentation in R/analyze_elements.R
 \name{analyze_elements}
 \alias{analyze_elements}
-\title{Analyze multiple USGS geochemical elements}
+\title{Analyse several elements in one batch}
 \usage{
 analyze_elements(
   chem_df,
@@ -17,117 +17,166 @@ analyze_elements(
   min_exact_fraction_review = 0.05,
   stratify_methods = FALSE,
   audit_method_overlap = FALSE,
-  audit_source_precision = FALSE
+  audit_source_precision = FALSE,
+  declustering_review_thresholds = list(),
+  declustering_project_col = NULL
 )
 }
 \arguments{
-\item{chem_df}{Long chemistry table with lab_id, species, qvalue, and unit.}
+\item{chem_df}{Long chemistry table with \code{lab_id}, \code{species}, \code{qvalue} and
+\code{unit}.}
 
-\item{elements}{Element/species names to analyze. NULL selects all nonblank
-species in the input. Requested species with no rows are reported as
-insufficient data when no grouping columns are specified.}
+\item{elements}{Species to analyse. \code{NULL} uses every non-blank species in
+the data. Without grouping, a requested species with no rows is reported
+as \code{insufficient_data}.}
 
-\item{main_df}{Optional sample metadata table with unique nonblank lab_id.}
+\item{main_df}{Optional sample metadata, with a unique non-blank \code{lab_id}.}
 
-\item{group_cols}{Optional column names defining separate analysis domains,
-for example state or sampling medium. Columns may be in chemistry or metadata.
-Missing group values are retained as a separate group. An empty vector
-analyzes each element over the entire supplied dataset.}
+\item{group_cols}{Optional columns defining separate analysis domains, such
+as state or medium, from either table. Missing group values form their own
+group. An empty vector analyses each element over all the data.}
 
-\item{cell_sizes}{Optional vector of projected cell widths. NULL skips
-declustering. Weights are recalculated for each element/group's usable rows.}
+\item{cell_sizes}{Projected cell widths for the declustering sensitivity
+analysis. \code{NULL} (the default) skips it. Weights are computed separately
+for each element and group, from its usable rows.}
 
-\item{x_col, y_col}{Projected coordinate column names, required for declustering.}
+\item{x_col, y_col}{Projected coordinate columns; needed for declustering.}
 
-\item{n_offsets}{Grid origins per axis for declustering and optional method
-overlap. The batch default is 10 (100 placements), rather than the
-standalone overlap audit's default of 2.}
+\item{n_offsets}{Grid origins per axis, for declustering and the optional
+method-overlap audit. Default 10 (100 origins); note that
+\code{\link[=method_spatial_overlap]{method_spatial_overlap()}} on its own defaults to 2.}
 
-\item{min_exact_review, min_exact_fraction_review}{Configurable count-based
-review thresholds passed to \code{\link[=flag_estimate_information]{flag_estimate_information()}}. These flags do
-not remove estimates or establish statistical reliability.}
+\item{min_exact_review, min_exact_fraction_review}{Thresholds passed to
+\code{\link[=flag_estimate_information]{flag_estimate_information()}}. The flags don't remove estimates or make
+them reliable.}
 
-\item{stratify_methods}{If TRUE, append a \code{method_estimates} table of
-unweighted lognormal summaries by normalized \code{amethod} code within each
-element/domain. The default FALSE leaves the six existing components intact.}
+\item{stratify_methods}{If \code{TRUE}, add \code{method_estimates}: unweighted fits
+for each method code within each element and domain. Default \code{FALSE}.}
 
-\item{audit_method_overlap}{If TRUE, append method_overlap_support,
-method_coverage and method_overlap tables from \code{\link[=method_spatial_overlap]{method_spatial_overlap()}}
-within each element/domain. Requires cell_sizes and projected x_col/y_col.
-Independent of stratify_methods; default FALSE leaves existing outputs intact.}
+\item{audit_method_overlap}{If \code{TRUE}, add \code{method_overlap_support},
+\code{method_coverage} and \code{method_overlap} from \code{\link[=method_spatial_overlap]{method_spatial_overlap()}}.
+Needs \code{cell_sizes}, \code{x_col} and \code{y_col}. Default \code{FALSE}.}
 
-\item{audit_source_precision}{If TRUE, append \code{source_precision} with the
-requested original chemistry rows and \code{\link[=audit_summary_precision]{audit_summary_precision()}} fields,
-plus \code{source_precision_summary} counts by element/domain/status. Default
-FALSE leaves existing components intact. No candidate replaces model inputs.}
+\item{audit_source_precision}{If \code{TRUE}, add \code{source_precision} (the
+requested chemistry rows with \code{\link[=audit_summary_precision]{audit_summary_precision()}} columns) and
+\code{source_precision_summary} (counts by element, domain and status). Default
+\code{FALSE}. Nothing found there replaces a model input.}
+
+\item{declustering_review_thresholds}{Named list passed as
+\code{review_thresholds} to \code{\link[=declustering_sensitivity]{declustering_sensitivity()}}.}
+
+\item{declustering_project_col}{Optional project-label column (in either
+table), passed as \code{project_col} to \code{\link[=declustering_sensitivity]{declustering_sensitivity()}}. \code{NULL}
+leaves the project check not assessed.}
 }
 \value{
-A list of tibbles: estimates (input/exclusion counts and fit results),
-distributions (unweighted model comparisons), validation (counts by reason),
-declustering (optional sensitivity results), joins (optional join audits),
-and methods (per-code input and unweighted fit-used counts with provenance).
-Estimates also include separate method-review counts/status. Semiquantitative
-concerns do not invalidate records or alter numerical estimates.
-With stratify_methods = TRUE, a seventh component, method_estimates, adds
-method_code, method_information, method_review_source, analysis_scope,
-input/exclusion counts, estimates and the same information-review fields.
-With audit_method_overlap = TRUE, three additional components record data
-availability, coverage by method/scale and named-method pair overlap. They
-use sorted unique cell sizes and the same n_offsets value as declustering.
-With audit_source_precision = TRUE, source_precision retains requested input
-row order, raw IDs/values/units and all original chemistry columns. Grouping
-columns available only in metadata are appended using the validated ID join.
-Its candidates and numeric deltas remain in each row's original units;
-estimator outputs continue to use ug/kg. source_precision_summary counts all
-requested input rows, including those excluded from numerical estimation.
+A list of tibbles:
+\itemize{
+\item \code{estimates}: counts of input and excluded rows, the fit, and the
+method-review and information-review columns.
+\item \code{distributions}: unweighted comparisons of candidate distributions.
+\item \code{validation}: excluded rows counted by reason.
+\item \code{declustering}: the sensitivity results, if requested.
+\item \code{joins}: metadata-join audits, if \code{main_df} was given.
+\item \code{methods}: per method code, input counts and the counts used by the
+unweighted fit.
+}
+
+The optional tables are added after these, so existing code that reads
+the first six is unaffected:
+\itemize{
+\item \code{method_estimates} (\code{stratify_methods}): \code{method_code},
+\code{method_information}, \code{method_review_source}, \code{analysis_scope}, counts,
+the fit and the information-review columns.
+\item \code{method_overlap_support}, \code{method_coverage}, \code{method_overlap}
+(\code{audit_method_overlap}): data availability, coverage by method and
+scale, and overlap between named methods, using the sorted unique cell
+sizes and the same \code{n_offsets} as declustering.
+\item \code{source_precision}, \code{source_precision_summary}
+(\code{audit_source_precision}): see Details.
+}
 }
 \description{
-Runs validation, censored lognormal estimation, distribution comparisons,
-and optional cell-declustering sensitivity separately for each element and
-analysis group. All concentrations are converted to ug/kg.
+For each element, and for each analysis domain if you give \code{group_cols},
+this checks and converts the chemistry, fits the censored lognormal,
+compares candidate distributions and, optionally, runs the declustering
+sensitivity analysis. All concentrations are converted to ug/kg. Optional
+extra tables look at analytical methods and source precision.
 }
 \details{
-Duplicate sample IDs within an element and missing sample IDs raise an error;
-select one result per sample and element before analysis. Unsupported units
-and invalid chemistry are excluded and counted, rather than stopping other
-elements. A species with no usable observations still appears in estimates.
-No automatic element selection by significance or fitted concentration occurs.
-Supply one medium/domain at a time or use group_cols to avoid pooling unlike
-sample populations. Weighted confidence limits are not computed.
-Method counts in estimates use valid chemistry, while the methods table also
-retains excluded input records. Declustering method counts instead use the
-chemistry/coordinate subset. Uncensored counts describe input coding,
-not verified measurement precision. Grouping names must not conflict with
-result fields; rename a grouping column if necessary, or group by raw amethod.
-Missing or unreviewed method information
-is not interpreted as quantitative; see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}.
+\strong{Inputs.} A missing sample ID, or the same sample appearing twice for one
+element, is an error; pick one result per sample and element first.
+Unsupported units and invalid values are excluded and counted, without
+stopping the other elements. A species with no usable records still gets a
+row in \code{estimates}. Elements are never selected by significance or fitted
+concentration. Group column names must not clash with result column names;
+rename the grouping column if they do.
 
-Optional method stratification trims whitespace and ignores code letter case,
-without modifying raw input labels. Blank/absent codes form an explicitly
-unresolved NA bucket; the literal UNKNOWN remains a separate unspecified
-bucket. Such buckets do not establish a shared analytical procedure. All
-recorded buckets are retained, including those without usable chemistry;
-absent species do not create phantom method rows. Method summaries use valid
-chemistry, irrespective of coordinate availability, and do not recalculate
-spatial weights. Ordinary limits retain their independent-observation model
-assumptions; spatial confidence limits remain experimental.
+\strong{Pooling.} Analyse one medium and domain at a time, or use \code{group_cols}, so
+unlike populations aren't pooled. Before pooling domains, check projects and
+sample support with \code{\link[=sampling_support_audit]{sampling_support_audit()}}. Record counts and coordinate
+pairs are not counts of independent sites.
 
-Differences between strata are descriptive sensitivity results, not estimates
-of analytical bias. Method families can also differ in geology, location,
-sample support, era and reporting design. No method is selected by its fitted
-concentration or significance; no missing method, calibration or reporting
-interval is inferred. Review comparability before interpreting or pooling.
-Optional overlap tables use the chemistry/coordinate-eligible subset while
-retaining original input and unlocated/excluded counts. Missing comparisons
-stay NA. Shared cells do not establish paired samples or analytical agreement;
-grid-placement ranges are not confidence limits. Neither diagnostic modifies
-existing estimates, chooses a method or changes declustering weights.
+\strong{Declustering.} Each declustering row carries the review flags and reasons
+of \code{\link[=declustering_sensitivity]{declustering_sensitivity()}}. These are screening conventions, not
+reliability criteria or population bounds. A missing fit is reported
+differently from a finite fit that needs review, and with a single cell size
+the cross-scale check is reported as not assessed. Weighted fits have no
+confidence limits.
 
-Source-precision review compares the original reported value with the first
-explicitly associated summary entry before any existing parser recovery or unit
-conversion. It does not change that recovery, select a representation, certify
-analytical reliability or filter observations. Missing summaries and unresolved
-methods remain explicit. Requested species with no input rows produce no
-phantom audit records or status counts. Grouping names must not conflict with
-the eight source-audit fields or their status-count field \code{n_observations}.
+\strong{Method counts.} In \code{estimates} they cover rows with valid chemistry; the
+\code{methods} table also includes excluded rows; in \code{declustering} they cover
+rows with valid chemistry and coordinates. "Exact" counts describe how
+values were coded, not their precision, and a missing or unreviewed method
+is not taken to be quantitative (see \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}). To group
+by method, use the raw \code{amethod} column.
+
+\strong{Method stratification.} Codes are compared ignoring case and spaces; the
+raw labels are unchanged. Blank or missing codes form their own unresolved
+group, and \code{UNKNOWN} is kept as a separate group; neither implies a shared
+procedure. Every recorded code appears, even without usable chemistry, and
+species with no rows don't create empty method rows. These fits use all
+rows with valid chemistry, with or without coordinates, and no spatial
+weights. Their confidence limits assume independent samples. Differences
+between methods are descriptive: methods can also differ in geology,
+location, support, era and reporting, so they aren't estimates of analytical
+bias. No method is chosen by its result, and no missing method, calibration
+or reporting interval is inferred.
+
+\strong{Method overlap.} Uses rows with valid chemistry and coordinates, while
+still reporting the input, unlocated and excluded counts. Missing
+comparisons stay \code{NA}. Shared cells don't make samples paired or results
+comparable, and the spread across grid placements is not a confidence
+interval.
+
+\strong{Source precision.} Compares each reported value with the first summary
+entry, before any upper-limit recovery or unit conversion, so values and
+differences there are in each row's original units while the estimates
+stay in ug/kg. \code{source_precision} keeps the requested rows in input order
+with all original columns; grouping columns found only in the metadata are
+joined on. \code{source_precision_summary} counts every requested row, including
+rows excluded from the estimates. It doesn't change recovery, choose a
+value, certify reliability or filter anything; missing summaries and
+unresolved methods are shown as such. Species with no rows produce no audit
+rows. Group names must not clash with the eight audit columns or with
+\code{n_observations}.
+
+None of the optional tables changes the estimates, picks a method or alters
+the declustering weights.
+}
+\examples{
+# Fictional soil chemistry in ppm; model outputs are converted to ug/kg.
+metadata <- data.frame(lab_id = sprintf("s\%02d", 1:12),
+  x_m = rep(c(0, 10000, 20000, 30000), each = 3),
+  y_m = rep(c(0, 5000, 10000), 4))
+chemistry <- data.frame(
+  lab_id = rep(metadata$lab_id, 2), species = rep(c("Ag", "Cu"), each = 12),
+  unit = "ppm", amethod = "MS_HF_UT",
+  qvalue = as.character(c(-0.03, -0.03, 0.04, 0.05, 0.07, 0.09,
+    0.12, 0.15, 0.2, 0.3, 0.5, 0.7, seq(5, 60, by = 5)))
+)
+result <- analyze_elements(chemistry, main_df = metadata,
+  cell_sizes = c(10000, 20000), x_col = "x_m", y_col = "y_m", n_offsets = 2)
+result$estimates[c("element", "n_total", "n_left", "geomean")]
+result$declustering[c("element", "cell_size", "geomean")]
 }

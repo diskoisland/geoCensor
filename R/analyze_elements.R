@@ -1,107 +1,153 @@
-#' Analyze multiple USGS geochemical elements
+#' Analyse several elements in one batch
 #'
-#' Runs validation, censored lognormal estimation, distribution comparisons,
-#' and optional cell-declustering sensitivity separately for each element and
-#' analysis group. All concentrations are converted to ug/kg.
+#' For each element, and for each analysis domain if you give `group_cols`,
+#' this checks and converts the chemistry, fits the censored lognormal,
+#' compares candidate distributions and, optionally, runs the declustering
+#' sensitivity analysis. All concentrations are converted to ug/kg. Optional
+#' extra tables look at analytical methods and source precision.
 #'
-#' @param chem_df Long chemistry table with lab_id, species, qvalue, and unit.
-#' @param elements Element/species names to analyze. NULL selects all nonblank
-#'   species in the input. Requested species with no rows are reported as
-#'   insufficient data when no grouping columns are specified.
-#' @param main_df Optional sample metadata table with unique nonblank lab_id.
-#' @param group_cols Optional column names defining separate analysis domains,
-#'   for example state or sampling medium. Columns may be in chemistry or metadata.
-#'   Missing group values are retained as a separate group. An empty vector
-#'   analyzes each element over the entire supplied dataset.
-#' @param cell_sizes Optional vector of projected cell widths. NULL skips
-#'   declustering. Weights are recalculated for each element/group's usable rows.
-#' @param x_col,y_col Projected coordinate column names, required for declustering.
-#' @param n_offsets Grid origins per axis for declustering and optional method
-#'   overlap. The batch default is 10 (100 placements), rather than the
-#'   standalone overlap audit's default of 2.
-#' @param min_exact_review,min_exact_fraction_review Configurable count-based
-#'   review thresholds passed to [flag_estimate_information()]. These flags do
-#'   not remove estimates or establish statistical reliability.
-#' @param stratify_methods If TRUE, append a `method_estimates` table of
-#'   unweighted lognormal summaries by normalized `amethod` code within each
-#'   element/domain. The default FALSE leaves the six existing components intact.
-#' @param audit_method_overlap If TRUE, append method_overlap_support,
-#'   method_coverage and method_overlap tables from [method_spatial_overlap()]
-#'   within each element/domain. Requires cell_sizes and projected x_col/y_col.
-#'   Independent of stratify_methods; default FALSE leaves existing outputs intact.
-#' @param audit_source_precision If TRUE, append `source_precision` with the
-#'   requested original chemistry rows and [audit_summary_precision()] fields,
-#'   plus `source_precision_summary` counts by element/domain/status. Default
-#'   FALSE leaves existing components intact. No candidate replaces model inputs.
-#' @return A list of tibbles: estimates (input/exclusion counts and fit results),
-#'   distributions (unweighted model comparisons), validation (counts by reason),
-#'   declustering (optional sensitivity results), joins (optional join audits),
-#'   and methods (per-code input and unweighted fit-used counts with provenance).
-#'   Estimates also include separate method-review counts/status. Semiquantitative
-#'   concerns do not invalidate records or alter numerical estimates.
-#'   With stratify_methods = TRUE, a seventh component, method_estimates, adds
-#'   method_code, method_information, method_review_source, analysis_scope,
-#'   input/exclusion counts, estimates and the same information-review fields.
-#'   With audit_method_overlap = TRUE, three additional components record data
-#'   availability, coverage by method/scale and named-method pair overlap. They
-#'   use sorted unique cell sizes and the same n_offsets value as declustering.
-#'   With audit_source_precision = TRUE, source_precision retains requested input
-#'   row order, raw IDs/values/units and all original chemistry columns. Grouping
-#'   columns available only in metadata are appended using the validated ID join.
-#'   Its candidates and numeric deltas remain in each row's original units;
-#'   estimator outputs continue to use ug/kg. source_precision_summary counts all
-#'   requested input rows, including those excluded from numerical estimation.
+#' @param chem_df Long chemistry table with `lab_id`, `species`, `qvalue` and
+#'   `unit`.
+#' @param elements Species to analyse. `NULL` uses every non-blank species in
+#'   the data. Without grouping, a requested species with no rows is reported
+#'   as `insufficient_data`.
+#' @param main_df Optional sample metadata, with a unique non-blank `lab_id`.
+#' @param group_cols Optional columns defining separate analysis domains, such
+#'   as state or medium, from either table. Missing group values form their own
+#'   group. An empty vector analyses each element over all the data.
+#' @param cell_sizes Projected cell widths for the declustering sensitivity
+#'   analysis. `NULL` (the default) skips it. Weights are computed separately
+#'   for each element and group, from its usable rows.
+#' @param x_col,y_col Projected coordinate columns; needed for declustering.
+#' @param n_offsets Grid origins per axis, for declustering and the optional
+#'   method-overlap audit. Default 10 (100 origins); note that
+#'   [method_spatial_overlap()] on its own defaults to 2.
+#' @param min_exact_review,min_exact_fraction_review Thresholds passed to
+#'   [flag_estimate_information()]. The flags don't remove estimates or make
+#'   them reliable.
+#' @param stratify_methods If `TRUE`, add `method_estimates`: unweighted fits
+#'   for each method code within each element and domain. Default `FALSE`.
+#' @param audit_method_overlap If `TRUE`, add `method_overlap_support`,
+#'   `method_coverage` and `method_overlap` from [method_spatial_overlap()].
+#'   Needs `cell_sizes`, `x_col` and `y_col`. Default `FALSE`.
+#' @param audit_source_precision If `TRUE`, add `source_precision` (the
+#'   requested chemistry rows with [audit_summary_precision()] columns) and
+#'   `source_precision_summary` (counts by element, domain and status). Default
+#'   `FALSE`. Nothing found there replaces a model input.
+#' @param declustering_review_thresholds Named list passed as
+#'   `review_thresholds` to [declustering_sensitivity()].
+#' @param declustering_project_col Optional project-label column (in either
+#'   table), passed as `project_col` to [declustering_sensitivity()]. `NULL`
+#'   leaves the project check not assessed.
+#' @return A list of tibbles:
+#'   * `estimates`: counts of input and excluded rows, the fit, and the
+#'     method-review and information-review columns.
+#'   * `distributions`: unweighted comparisons of candidate distributions.
+#'   * `validation`: excluded rows counted by reason.
+#'   * `declustering`: the sensitivity results, if requested.
+#'   * `joins`: metadata-join audits, if `main_df` was given.
+#'   * `methods`: per method code, input counts and the counts used by the
+#'     unweighted fit.
+#'
+#'   The optional tables are added after these, so existing code that reads
+#'   the first six is unaffected:
+#'   * `method_estimates` (`stratify_methods`): `method_code`,
+#'     `method_information`, `method_review_source`, `analysis_scope`, counts,
+#'     the fit and the information-review columns.
+#'   * `method_overlap_support`, `method_coverage`, `method_overlap`
+#'     (`audit_method_overlap`): data availability, coverage by method and
+#'     scale, and overlap between named methods, using the sorted unique cell
+#'     sizes and the same `n_offsets` as declustering.
+#'   * `source_precision`, `source_precision_summary`
+#'     (`audit_source_precision`): see Details.
 #' @details
-#' Duplicate sample IDs within an element and missing sample IDs raise an error;
-#' select one result per sample and element before analysis. Unsupported units
-#' and invalid chemistry are excluded and counted, rather than stopping other
-#' elements. A species with no usable observations still appears in estimates.
-#' No automatic element selection by significance or fitted concentration occurs.
-#' Supply one medium/domain at a time or use group_cols to avoid pooling unlike
-#' sample populations. Weighted confidence limits are not computed.
-#' Method counts in estimates use valid chemistry, while the methods table also
-#' retains excluded input records. Declustering method counts instead use the
-#' chemistry/coordinate subset. Uncensored counts describe input coding,
-#' not verified measurement precision. Grouping names must not conflict with
-#' result fields; rename a grouping column if necessary, or group by raw amethod.
-#' Missing or unreviewed method information
-#' is not interpreted as quantitative; see [flag_analytical_methods()].
+#' **Inputs.** A missing sample ID, or the same sample appearing twice for one
+#' element, is an error; pick one result per sample and element first.
+#' Unsupported units and invalid values are excluded and counted, without
+#' stopping the other elements. A species with no usable records still gets a
+#' row in `estimates`. Elements are never selected by significance or fitted
+#' concentration. Group column names must not clash with result column names;
+#' rename the grouping column if they do.
 #'
-#' Optional method stratification trims whitespace and ignores code letter case,
-#' without modifying raw input labels. Blank/absent codes form an explicitly
-#' unresolved NA bucket; the literal UNKNOWN remains a separate unspecified
-#' bucket. Such buckets do not establish a shared analytical procedure. All
-#' recorded buckets are retained, including those without usable chemistry;
-#' absent species do not create phantom method rows. Method summaries use valid
-#' chemistry, irrespective of coordinate availability, and do not recalculate
-#' spatial weights. Ordinary limits retain their independent-observation model
-#' assumptions; spatial confidence limits remain experimental.
+#' **Pooling.** Analyse one medium and domain at a time, or use `group_cols`, so
+#' unlike populations aren't pooled. Before pooling domains, check projects and
+#' sample support with [sampling_support_audit()]. Record counts and coordinate
+#' pairs are not counts of independent sites.
 #'
-#' Differences between strata are descriptive sensitivity results, not estimates
-#' of analytical bias. Method families can also differ in geology, location,
-#' sample support, era and reporting design. No method is selected by its fitted
-#' concentration or significance; no missing method, calibration or reporting
-#' interval is inferred. Review comparability before interpreting or pooling.
-#' Optional overlap tables use the chemistry/coordinate-eligible subset while
-#' retaining original input and unlocated/excluded counts. Missing comparisons
-#' stay NA. Shared cells do not establish paired samples or analytical agreement;
-#' grid-placement ranges are not confidence limits. Neither diagnostic modifies
-#' existing estimates, chooses a method or changes declustering weights.
+#' **Declustering.** Each declustering row carries the review flags and reasons
+#' of [declustering_sensitivity()]. These are screening conventions, not
+#' reliability criteria or population bounds. A missing fit is reported
+#' differently from a finite fit that needs review, and with a single cell size
+#' the cross-scale check is reported as not assessed. Weighted fits have no
+#' confidence limits.
 #'
-#' Source-precision review compares the original reported value with the first
-#' explicitly associated summary entry before any existing parser recovery or unit
-#' conversion. It does not change that recovery, select a representation, certify
-#' analytical reliability or filter observations. Missing summaries and unresolved
-#' methods remain explicit. Requested species with no input rows produce no
-#' phantom audit records or status counts. Grouping names must not conflict with
-#' the eight source-audit fields or their status-count field `n_observations`.
+#' **Method counts.** In `estimates` they cover rows with valid chemistry; the
+#' `methods` table also includes excluded rows; in `declustering` they cover
+#' rows with valid chemistry and coordinates. "Exact" counts describe how
+#' values were coded, not their precision, and a missing or unreviewed method
+#' is not taken to be quantitative (see [flag_analytical_methods()]). To group
+#' by method, use the raw `amethod` column.
+#'
+#' **Method stratification.** Codes are compared ignoring case and spaces; the
+#' raw labels are unchanged. Blank or missing codes form their own unresolved
+#' group, and `UNKNOWN` is kept as a separate group; neither implies a shared
+#' procedure. Every recorded code appears, even without usable chemistry, and
+#' species with no rows don't create empty method rows. These fits use all
+#' rows with valid chemistry, with or without coordinates, and no spatial
+#' weights. Their confidence limits assume independent samples. Differences
+#' between methods are descriptive: methods can also differ in geology,
+#' location, support, era and reporting, so they aren't estimates of analytical
+#' bias. No method is chosen by its result, and no missing method, calibration
+#' or reporting interval is inferred.
+#'
+#' **Method overlap.** Uses rows with valid chemistry and coordinates, while
+#' still reporting the input, unlocated and excluded counts. Missing
+#' comparisons stay `NA`. Shared cells don't make samples paired or results
+#' comparable, and the spread across grid placements is not a confidence
+#' interval.
+#'
+#' **Source precision.** Compares each reported value with the first summary
+#' entry, before any upper-limit recovery or unit conversion, so values and
+#' differences there are in each row's original units while the estimates
+#' stay in ug/kg. `source_precision` keeps the requested rows in input order
+#' with all original columns; grouping columns found only in the metadata are
+#' joined on. `source_precision_summary` counts every requested row, including
+#' rows excluded from the estimates. It doesn't change recovery, choose a
+#' value, certify reliability or filter anything; missing summaries and
+#' unresolved methods are shown as such. Species with no rows produce no audit
+#' rows. Group names must not clash with the eight audit columns or with
+#' `n_observations`.
+#'
+#' None of the optional tables changes the estimates, picks a method or alters
+#' the declustering weights.
+#' @examples
+#' # Fictional soil chemistry in ppm; model outputs are converted to ug/kg.
+#' metadata <- data.frame(lab_id = sprintf("s%02d", 1:12),
+#'   x_m = rep(c(0, 10000, 20000, 30000), each = 3),
+#'   y_m = rep(c(0, 5000, 10000), 4))
+#' chemistry <- data.frame(
+#'   lab_id = rep(metadata$lab_id, 2), species = rep(c("Ag", "Cu"), each = 12),
+#'   unit = "ppm", amethod = "MS_HF_UT",
+#'   qvalue = as.character(c(-0.03, -0.03, 0.04, 0.05, 0.07, 0.09,
+#'     0.12, 0.15, 0.2, 0.3, 0.5, 0.7, seq(5, 60, by = 5)))
+#' )
+#' result <- analyze_elements(chemistry, main_df = metadata,
+#'   cell_sizes = c(10000, 20000), x_col = "x_m", y_col = "y_m", n_offsets = 2)
+#' result$estimates[c("element", "n_total", "n_left", "geomean")]
+#' result$declustering[c("element", "cell_size", "geomean")]
 #' @export
 analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
                              group_cols = character(), cell_sizes = NULL,
                              x_col = NULL, y_col = NULL, n_offsets = 10,
                              min_exact_review = 10, min_exact_fraction_review = 0.05,
                              stratify_methods = FALSE, audit_method_overlap = FALSE,
-                             audit_source_precision = FALSE) {
+                             audit_source_precision = FALSE,
+                             declustering_review_thresholds = list(),
+                             declustering_project_col = NULL) {
+  .declustering_review_thresholds(declustering_review_thresholds)
+  if (!is.null(declustering_project_col) && (!is.character(declustering_project_col) ||
+      length(declustering_project_col) != 1L || is.na(declustering_project_col) ||
+      !nzchar(declustering_project_col))) stop("declustering_project_col must be NULL or one nonblank column name")
   if (!is.logical(stratify_methods) || length(stratify_methods) != 1L || is.na(stratify_methods)) {
     stop("stratify_methods must be TRUE or FALSE")
   }
@@ -142,7 +188,7 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
   if (spatial && (is.null(x_col) || is.null(y_col))) {
     stop("x_col and y_col are required for declustering; use projected coordinates")
   }
-  # Split once so repeated analyses do not repeatedly scan the full chemistry table.
+  # Split the chemistry table once, rather than rescanning it for every analysis.
   pieces <- split(chem_df, factor(as.character(chem_df$species), levels = elements))
   results <- lapply(elements, function(element) {
     observations <- build_element(pieces[[element]], element)
@@ -152,14 +198,15 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
     observations$lab_id <- ids
     audit <- tibble::tibble()
     if (!is.null(main_df)) {
-      extras <- setdiff(unique(c(group_cols, x_col, y_col)), names(observations))
+      extras <- setdiff(unique(c(group_cols, x_col, y_col, declustering_project_col)), names(observations))
       observations <- join_soil_main(observations, main_df, extra_cols = extras)
       audit <- dplyr::bind_cols(tibble::tibble(element = element), attr(observations, "join_audit"))
     }
     if (!all(group_cols %in% names(observations))) stop("Missing grouping columns")
     if (spatial) {
-      # Validate spatial arguments before splitting into possibly empty groups.
-      declustering_sensitivity(observations[FALSE, ], cell_sizes, x_col, y_col, n_offsets)
+      # Check the spatial arguments up front; some groups may turn out empty.
+      declustering_sensitivity(observations[FALSE, ], cell_sizes, x_col, y_col,
+        n_offsets, declustering_review_thresholds, declustering_project_col)
       if (audit_method_overlap) method_spatial_overlap(observations[FALSE, ], cell_sizes, x_col, y_col, n_offsets)
     }
     groups <- if (length(group_cols)) {
@@ -177,7 +224,7 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
       fit <- flag_estimate_information(fit_cen_lognorm(x),
         min_exact_review, min_exact_fraction_review)
       method_audit <- .summarize_analytical_methods(x)
-      # Keep batch review fields after the established count-review columns.
+      # Put the batch review columns after the existing count-review columns.
       method_fields <- names(method_audit$summary)
       fit <- fit[c(setdiff(names(fit), method_fields), method_fields)]
       counts <- tibble::tibble(n_input = nrow(x), n_excluded = nrow(x) - fit$n_total,
@@ -187,7 +234,8 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
         distributions = add_key(compare_censored_distributions(x)),
         validation = add_key(dplyr::count(x, .data$validation_status, name = "n_observations")),
         methods = add_key(method_audit$methods),
-        declustering = if (spatial) add_key(declustering_sensitivity(x, cell_sizes, x_col, y_col, n_offsets)) else tibble::tibble()
+        declustering = if (spatial) add_key(declustering_sensitivity(x, cell_sizes,
+          x_col, y_col, n_offsets, declustering_review_thresholds, declustering_project_col)) else tibble::tibble()
       )
       if (stratify_methods) result$method_estimates <- add_key(.method_stratified_estimates(
         x, method_fields, min_exact_review, min_exact_fraction_review))
@@ -214,8 +262,8 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
     if (audit_method_overlap) c("method_overlap_support", "method_coverage", "method_overlap"))
   out <- stats::setNames(lapply(names_out, function(name) dplyr::bind_rows(lapply(results, `[[`, name))), names_out)
   if (audit_source_precision) {
-    # The ordinary workflow above validates keys and joins. Attach only metadata
-    # grouping fields here, preserving original source IDs and row order.
+    # Keys and joins were already checked above. Here we only attach the
+    # metadata grouping fields, keeping the original source IDs and row order.
     metadata_groups <- setdiff(group_cols, names(source_precision))
     if (length(metadata_groups)) {
       matched <- match(trimws(as.character(source_precision$lab_id)),
@@ -235,8 +283,9 @@ analyze_elements <- function(chem_df, elements = NULL, main_df = NULL,
   out
 }
 
-# These unweighted summaries partition the existing element/domain input, not
-# the coordinate-eligible subset used for declustering. Unknown labels stay unknown.
+# Unweighted summaries of all input rows for each element and domain, not just
+# the rows with usable coordinates that declustering uses. Unknown labels are
+# kept as unknown.
 .method_stratified_estimates <- function(df, method_fields, min_exact, min_exact_fraction) {
   one <- function(x, code) {
     information <- flag_analytical_methods(data.frame(amethod = code))

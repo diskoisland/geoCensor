@@ -1,13 +1,52 @@
-# -------- PCA wrapper ----------
+# Principal component analysis on log-transformed element concentrations.
 
-#' Run log10 PCA on metals with coverage / variance filters
+#' Principal component analysis of log10 element concentrations
 #'
-#' @param df Data frame (e.g. Idaho sediments or soils).
-#' @param metal_cols Metal columns to consider.
-#' @param min_non_na Minimum non-NA per metal to include.
-#' @param min_complete Minimum complete rows required overall.
+#' Drops elements with too few values, keeps rows complete for the rest, takes
+#' log10, drops constant elements, and runs a standard centred and scaled PCA
+#' with [stats::prcomp()].
 #'
-#' @return List with pca (prcomp object), scores, used_cols, keep_rows.
+#' @param df Wide table of concentrations, one row per sample.
+#' @param metal_cols Element columns to consider.
+#' @param min_non_na Keep only elements with at least this many non-missing
+#'   values. Default 200.
+#' @param min_complete Stop if fewer than this many rows are complete for the
+#'   kept elements. Default 50.
+#'
+#' @return A list with:
+#'   * `pca`: the [stats::prcomp()] result.
+#'   * `scores`: component scores, with `row_id` giving each score's row in
+#'     `df`.
+#'   * `used_cols`: the elements used.
+#'   * `keep_rows`: logical, which rows of `df` were used.
+#' @details
+#' Despite the function's name, this is ordinary PCA, not a robust
+#' (outlier-resistant) method; the log transform is what reduces the influence
+#' of extreme values. A tiny constant (1e-6) is added before taking logs so
+#' zeros don't fail. Inputs are usually a table with substituted nondetects
+#' (see [build_metals_wide()]), which this function doesn't take into account.
+#' At least two non-constant elements are needed.
+#' @references
+#' Jolliffe, I. T. (2002). *Principal Component Analysis*, 2nd ed.
+#' Springer, New York. \doi{10.1007/b98835}
+#'
+#' R Core Team. `stats::prcomp`: Principal Components Analysis.
+#' \url{https://stat.ethz.ch/R-manual/R-release/library/stats/html/prcomp.html}
+#' @seealso [pca_coda()] for compositional (log-ratio) PCA with an optional
+#'   robust fit.
+#' @examples
+#' # This function performs ordinary PCA on log10 values, despite its name.
+#' set.seed(12)
+#' x <- data.frame(
+#'   Ag = exp(stats::rnorm(60, -2, 0.5)),
+#'   Cu = exp(stats::rnorm(60, 3, 0.6)),
+#'   Pb = exp(stats::rnorm(60, 2, 0.4))
+#' )
+#' x$Cu[1:3] <- NA_real_
+#' fit <- run_pca_robust(x, metal_cols = c("Ag", "Cu", "Pb"),
+#'                       min_non_na = 40, min_complete = 40)
+#' fit$used_cols
+#' head(fit$scores)
 #' @export
 run_pca_robust <- function(df,
                            metal_cols,

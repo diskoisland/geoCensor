@@ -1,57 +1,56 @@
-#' Export chemistry records to disk in validated batches
+#' Copy chemistry records to a new folder, in batches
 #'
-#' Export all records or explicitly selected species without accumulating the
-#' selected data in memory. Existing readers and analysis defaults are unchanged.
+#' Reads a chemistry CSV in batches and writes all records, or only selected
+#' species, to a new folder together with a record of exactly what was read.
+#' Records go straight to disk, so the selection never has to fit in memory.
 #'
-#' @param chem_csv Path to a readable local chemistry CSV.
-#' @param output_dir New output directory whose parent already exists. Existing
-#'   files, directories (including empty ones), links and reservations are rejected.
-#' @param elements NULL to export every input record, including missing species,
-#'   or a unique nonmissing, nonblank character vector of exact species labels.
-#'   Matching is case-sensitive and does not trim or harmonize labels.
-#' @param chunk_size Maximum parsed records per batch, a positive integer no
-#'   larger than `.Machine$integer.max`. Defaults to 10000.
-#' @return A list containing `output_dir`, `data_file`, `source_rows_file`,
-#'   `info_file`, `files_file` and the import information saved in `info_file`.
-#'   No chemistry data frame or vector of all selected positions is returned.
+#' @param chem_csv Path to a local chemistry CSV.
+#' @param output_dir Path of a new folder to create. Its parent folder must
+#'   already exist, and nothing may exist at the path itself (not even an empty
+#'   folder or a link). Existing symbolic links are refused on macOS and Linux;
+#'   on Windows, R cannot detect them, so use a fresh output folder.
+#' @param elements `NULL` to copy every record, or the species labels to keep.
+#'   Labels must be unique and non-blank; matching is exact and case-sensitive.
+#' @param chunk_size Number of records parsed per batch. Default 10000.
+#' @return A list with the paths `output_dir`, `data_file`,
+#'   `source_rows_file`, `info_file` and `files_file`, plus the contents of the
+#'   export record (see below). The chemistry itself is not returned.
 #' @details
-#' The new directory contains:
-#' \describe{
-#'   \item{chemistry.csv}{Selected original columns/records in source order.
-#'     Read with [read_usgs_chemistry()] to retain character types. Empty fields
-#'     and literal NA follow the reader's missing-marker policy; CSV bytes and
-#'     quoting need not match the input. No original column is overwritten.}
-#'   \item{source_rows.csv}{An aligned `source_data_record` column of one-based
-#'     parsed data-record ordinals, excluding the header and empty lines. Quoted
-#'     multiline fields belong to one record. These are not physical line
-#'     numbers, sample identifiers or independent-site counts.}
-#'   \item{export_info.rds}{Schema/package version, normalized input path,
-#'     source byte count and MD5, requested species (NULL means all records),
-#'     original column names, input/selected record counts, batch counts and
-#'     checksums for the two data files. Use `readRDS()` to inspect it.}
-#'   \item{export_files.csv}{Byte counts and MD5 checksums for the two data
-#'     files and `export_info.rds`. MD5 is a content fingerprint, not a signature
-#'     establishing source authenticity or analytical quality.}
-#' }
-#' Every batch is parsed as text, including unselected records. Required columns,
-#' missing-marker rules and subsequent chemistry-value validation are the same
-#' as [read_usgs_chemistry()]. Late malformed records abort without publishing
-#' the output directory. Absent species yield header-only data files.
+#' The new folder contains four files:
+#' * `chemistry.csv`: the selected records with their original columns, in file
+#'   order. Read it back with [read_usgs_chemistry()] to keep every column as
+#'   text; that gives the same values as reading the input. The file's quoting
+#'   and exact bytes may differ from the input.
+#' * `source_rows.csv`: one `source_data_record` per exported record, giving its
+#'   position among the input's data records (counting from 1, ignoring the
+#'   header and blank lines; a multi-line quoted field is one record). These
+#'   are not line numbers, sample IDs or site counts.
+#' * `export_info.rds`: what was read and written: package and format version,
+#'   input path, input size and MD5, species requested (`NULL` means all),
+#'   column names, record and batch counts, and checksums of the two data files.
+#'   Open it with `readRDS()`.
+#' * `export_files.csv`: size and MD5 of the two data files and
+#'   `export_info.rds`. MD5 identifies the content; it doesn't prove where the
+#'   data came from or anything about its quality.
 #'
-#' A sibling `.NAME.geoCensor-lock` directory reserves the normalized destination
-#' for cooperating calls to this function. Data are staged inside this owned
-#' reservation and renamed to the new destination only after full parsing,
-#' before/after source size/MD5 agreement and provenance writing succeed.
-#' Ordinary errors clean up the owned reservation. Forced termination can leave
-#' a reservation requiring inspection; existing reservations are never removed
-#' automatically. Other programs must leave the source, destination and
-#' reservation untouched during export. This is not a crash-durable transaction
-#' or protection against noncooperating filesystem mutation.
+#' Column requirements and missing-value rules are the same as
+#' [read_usgs_chemistry()]. Every batch is parsed and checked, including
+#' records that aren't kept. If anything goes wrong, even near the end of the
+#' file, no output folder is created. A species that isn't present gives data
+#' files with a header only.
 #'
-#' Parser batches are bounded and selected records are written to disk, but
-#' total process memory is not guaranteed independent of input size. Output disk
-#' space grows with the selected records. No methods, values, QA, dates, sites
-#' or dilution factors are inferred or reconciled.
+#' How the folder is made safely: the function first claims the destination by
+#' creating a hidden `.NAME.geoCensor-lock` folder beside it, writes everything
+#' there, checks that the input's size and MD5 didn't change during the read,
+#' and only then renames the result to the requested path. On an ordinary error
+#' the lock folder is removed. If R is killed mid-export, a lock folder can be
+#' left behind; it is never removed automatically, so check and delete it by
+#' hand. This protects against two calls to this function colliding, not
+#' against other programs changing the files, and it isn't crash-proof.
+#'
+#' Parsing memory is bounded, but total memory use can still grow with the
+#' input, and disk use grows with the records kept. Methods, values, QA, dates,
+#' sites and dilution factors are copied as they are, never interpreted.
 #' @examples
 #' path <- tempfile(fileext = ".csv")
 #' writeLines(c("lab_id,species,qvalue,unit", "001,Ag,2.0000,ppm",

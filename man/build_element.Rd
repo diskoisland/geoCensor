@@ -2,20 +2,30 @@
 % Please edit documentation in R/build_element.r
 \name{build_element}
 \alias{build_element}
-\title{Build censoring-aware data for a single element (generic)}
+\title{Censoring fields for any element}
 \usage{
 build_element(chem_df, element, to_ugkg = TRUE)
 }
 \arguments{
-\item{chem_df}{Chemistry data frame.}
+\item{chem_df}{Chemistry table.}
 
-\item{element}{Element symbol (e.g. "Pb", "Zn").}
+\item{element}{Element symbol, for example \code{"Pb"} or \code{"Zn"}.}
 
-\item{to_ugkg}{Convert ppm → µg/kg?}
+\item{to_ugkg}{If \code{TRUE}, convert values from their reported unit to ug/kg.}
 }
 \value{
-Data frame; same structure as \code{build_ag_from_chem()} but for any element.
+The same columns as \code{\link[=build_ag_from_chem]{build_ag_from_chem()}}.
 }
 \description{
-Build censoring-aware data for a single element (generic)
+The same as \code{\link[=build_ag_from_chem]{build_ag_from_chem()}}, under a name that doesn't suggest
+silver.
+}
+\examples{
+chemistry <- data.frame(
+  lab_id = c("001", "002", "003"), species = c("Pb", "Pb", "Ag"),
+  qvalue = c("15", "-2", "0.1"), unit = "ppm"
+)
+lead <- build_element(chemistry, element = "Pb")
+# Values and censoring limits are now in ug/kg; no substitution is used.
+lead[c("lab_id", "detected_val", "left_limit", "value_unit")]
 }

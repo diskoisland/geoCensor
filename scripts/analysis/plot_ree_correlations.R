@@ -1,7 +1,7 @@
 args <- commandArgs(trailingOnly = TRUE)
-input_path <- if (length(args) >= 1L) args[[1]] else {
-  "/Users/rossedwards/.codex/attachments/a1b1afb5-a193-4984-9471-789f711f44db/pasted-text.txt"
-}
+if (length(args) < 1L || length(args) > 2L || anyNA(args) || !nzchar(args[[1L]]))
+  stop("Usage: Rscript scripts/analysis/plot_ree_correlations.R INPUT_TSV [OUTPUT_DIRECTORY]", call. = FALSE)
+input_path <- args[[1L]]
 output_dir <- if (length(args) >= 2L) args[[2]] else "results/ree_correlations"
 
 if (!file.exists(input_path)) stop("Input file not found: ", input_path, call. = FALSE)

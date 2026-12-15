@@ -13,39 +13,49 @@ plot_censored_intervals <- function(df,
 
 #' Plot a censored lognormal fit
 #'
-#' Fits the same interval-censored lognormal model used by
-#' [fit_cen_lognorm()] and plots either the fitted cumulative distribution
-#' function or the fitted density on the log10 concentration scale. The
-#' geometric mean and 95 percent confidence interval are marked on the
-#' concentration axis.
+#' Fits the same censored lognormal as [fit_cen_lognorm()] and plots either the
+#' fitted cumulative distribution or the fitted density, on a log10
+#' concentration axis. The geometric mean and its 95% confidence interval are
+#' marked on the axis.
 #'
-#' @param df Data frame with censoring columns.
-#' @param col_detected Column name for detected values.
-#' @param col_left_flag Logical column marking left-censored values.
-#' @param col_left_limit Numeric LOD for left-censored values.
-#' @param col_right_flag Logical column marking right-censored values.
-#' @param col_right_limit Numeric upper limit for right-censored values.
-#' @param unit_label Label for the concentration unit.
+#' @param df Data frame with the censoring columns.
+#' @param col_detected Column of exact values.
+#' @param col_left_flag Logical column marking nondetects.
+#' @param col_left_limit Reporting limit for each nondetect.
+#' @param col_right_flag Logical column marking over-range values.
+#' @param col_right_limit Upper limit for each over-range value.
+#' @param unit_label Concentration unit for the axis label.
 #' @param title Plot title.
-#' @param plot_type Plot type: `"cdf"` (default) or `"density"`.
-#' @param bins Number of histogram bins for exact detections. Used only when
-#'   `plot_type = "density"`.
-#' @param show_detects If `TRUE`, show exact detections as a detected-only
-#'   empirical CDF scatter in the CDF view.
-#' @param show_nonparametric If `TRUE`, show a nonparametric interval-censored
-#'   CDF estimate from [survival::survfit()] in the CDF view.
-#' @param show_censored If `TRUE`, plot rugs for left- and right-censoring
-#'   limits.
+#' @param plot_type `"cdf"` (default) or `"density"`.
+#' @param bins Number of histogram bins for the exact values, in the density
+#'   plot only.
+#' @param show_detects In the CDF plot, show the exact values as points (their
+#'   own empirical distribution, ignoring censored records).
+#' @param show_nonparametric In the CDF plot, add the nonparametric censored
+#'   estimate from [survival::survfit()], for comparison with the fitted curve.
+#' @param show_censored Show the censoring limits as rug marks.
 #'
-#' @details Uses the same numerical fit checks as [fit_cen_lognorm()]. A warning,
-#'   error or invalid parameter estimate stops plotting with a failed-fit error.
-#'   Captions retain analytical-method review counts for the usable observations,
-#'   using `amethod` when supplied. Zero recognized semiquantitative codes does
-#'   not establish quantitative precision. Exact detections describe censoring
-#'   codes, not verified measurement precision. Model confidence limits assume
-#'   independent observations and an appropriate lognormal model; spatial
-#'   confidence limits remain experimental.
-#' @return A ggplot object with method-review counts in its caption.
+#' @details The fit is guarded as in [fit_cen_lognorm()]; if it errors, warns or
+#'   gives invalid parameters, the function stops with a failed-fit error
+#'   instead of drawing a curve.
+#'
+#'   The caption gives the analytical-method review counts for the usable
+#'   records, from `amethod` when present. Zero semi-quantitative codes doesn't
+#'   show the values are precise, and "exact" refers to how values were coded.
+#'   The confidence interval assumes independent samples and a lognormal
+#'   distribution.
+#' @return A ggplot object, with the method-review counts in its caption.
+#' @examples
+#' # Synthetic concentrations and reporting bounds, in ug/kg.
+#' x <- data.frame(
+#'   detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+#'   left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+#'   left_limit = c(20, 30, rep(NA_real_, 8)),
+#'   right_cen = c(rep(FALSE, 9), TRUE),
+#'   right_limit = c(rep(NA_real_, 9), 500),
+#'   amethod = "MS_HF_UT"
+#' )
+#' plot_lognormal_fit(x, unit_label = "ug/kg", title = "Synthetic soil records")
 #' @export
 plot_lognormal_fit <- function(
     df,

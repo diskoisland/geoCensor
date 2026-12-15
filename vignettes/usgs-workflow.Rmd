@@ -4,6 +4,7 @@ author: "Ross Edwards"
 output:
   rmarkdown::html_vignette:
     toc: true
+    mathjax: null
 vignette: >
   %\VignetteIndexEntry{A reproducible USGS geochemical workflow}
   %\VignetteEngine{knitr::rmarkdown}
@@ -347,6 +348,55 @@ and unweighted estimates. Weight effective sample size describes imbalance in
 weights; it is not a count of spatially independent samples. Declustering does
 not identify concentrations in unsampled terrain or correct every mechanism of
 preferential site selection.
+
+The declustering table now retains several review reasons for the same fit:
+
+```{r spatial-review}
+head(spatial$declustering[c("element", "state", "cell_size",
+  "weighted_exact_retention", "unweighted_weighted_geomean_ratio",
+  "grid_geomean_ratio", "declustering_review_status",
+  "declustering_review_reasons")])
+```
+
+Weight retention is the weighted uncensored fraction divided by its raw fraction
+on the same eligible records. The unweighted-versus-weighted ratio is separate
+from max/min among cell widths: weighted estimates can agree with each other
+while all differ substantially from the unweighted fit. Neither comparison
+provides an upper or lower bound on a population concentration.
+
+Review flags use configurable screening conventions, not validated reliability
+cutoffs. Defaults flag uncensored weight below 5%, retention below one quarter,
+and either geometric-mean ratio above two, alongside concentration and
+reporting-limit checks described in `?declustering_sensitivity`. Several reasons
+can coexist. Existing count/method statuses retain their original meanings;
+finite estimates are kept even when review is requested.
+
+The reporting-limit flag requires at least 90% of total weight on nondetects
+whose limits are tenfold or more above the fitted geometric mean. This separates
+heavy censoring from deep lower-tail extrapolation under the screening convention.
+A stable geometric mean can still coexist with a loss of detection weight or
+concentrated detections; those reasons are retained independently. A large
+baseline gap requests review even when a separate cluster-removal diagnostic
+changes the fitted value little. Neither pattern automatically rejects a fit.
+
+If source-project metadata are available, supply
+`declustering_project_col = "project_name"` in `analyze_elements()`, or
+`project_col = "project_name"` in `declustering_sensitivity()`. That field is
+joined by the validated sample ID, never inferred from coordinates. A missing
+project field leaves a `review_project_concentration:not_assessed` reason.
+Missing labels do not form one artificial project. Likewise, a single width
+leaves the cross-width check unassessed. An empty reason string means every
+configured check ran without a trigger, rather than that information was absent.
+
+The dense-cell diagnostic ranks cells by record count before inspecting values
+or project labels. Boundary ties share diagnostic membership equally, preventing
+arbitrary choices among tied cells; the estimation weights remain unchanged.
+Exact-coordinate pairs can include different depths or other sample supports.
+Run `sampling_support_audit()` on depth, horizon, size fraction and sample source,
+and inspect method strata/overlap before deciding whether records belong in one
+scientific population. These diagnostics cannot discover unrecorded differences.
+The installed `review_declustering.R` example illustrates a large baseline gap
+with almost no spread across the tested widths, using entirely synthetic data.
 
 ## Inspect distribution shape without replacing censored values
 

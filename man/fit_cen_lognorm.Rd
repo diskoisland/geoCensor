@@ -2,7 +2,7 @@
 % Please edit documentation in R/censoring.R
 \name{fit_cen_lognorm}
 \alias{fit_cen_lognorm}
-\title{Fit a lognormal with left and right censoring}
+\title{Fit a lognormal distribution to censored concentrations}
 \usage{
 fit_cen_lognorm(
   df,
@@ -15,52 +15,99 @@ fit_cen_lognorm(
 )
 }
 \arguments{
-\item{df}{Data frame with censoring columns}
+\item{df}{Data frame with the censoring columns.}
 
-\item{col_detected}{Column name for detected values}
+\item{col_detected}{Column of measured (exact) values.}
 
-\item{col_left_flag}{Logical column marking left-censored}
+\item{col_left_flag}{Logical column marking left-censored records.}
 
-\item{col_left_limit}{Numeric LOD for left-censored}
+\item{col_left_limit}{Reporting limit for each left-censored record.}
 
-\item{col_right_flag}{Logical column for right-censored}
+\item{col_right_flag}{Logical column marking right-censored records.}
 
-\item{col_right_limit}{Numeric upper limit for right-censored}
+\item{col_right_limit}{Upper reporting limit for each right-censored record.}
 
-\item{weight_col}{Optional column of nonnegative finite observation weights.
-Zero-weight rows are excluded. With weights, confidence limits are omitted:
-ordinary model intervals do not account for spatial sampling dependence.}
+\item{weight_col}{Optional column of non-negative weights, for example from
+\code{\link[=cell_declustering_weights]{cell_declustering_weights()}}. Rows with zero weight are left out. With
+weights, confidence limits are not reported, because the usual model
+intervals don't account for spatial dependence between samples.}
 }
 \value{
-A tibble with n_total, n_left, n_right, geomean, ci_low, ci_high, method,
-followed by analytical-method review counts and status (see
-\code{\link[=flag_analytical_methods]{flag_analytical_methods()}}). These use \code{amethod} when supplied; absent method
-information remains unresolved. Used counts describe eligible fit inputs,
-including insufficient or failed fits, and exclude zero-weight rows.
+A tibble with \code{n_total}, \code{n_left}, \code{n_right}, \code{geomean}, \code{ci_low},
+\code{ci_high} and \code{method}, followed by the analytical-method review counts and
+status from \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. These use the \code{amethod} column
+when present; otherwise the method is reported as unresolved. The counts
+describe the records that went into the fit (including insufficient or
+failed fits) and leave out zero-weight rows.
 }
 \description{
-Fit a lognormal with left and right censoring
+Estimates the geometric mean of concentrations that include nondetects
+(left-censored) and over-range values (right-censored), by maximum
+likelihood. Nondetects are kept as intervals, not replaced by a fraction of
+the reporting limit.
 }
 \details{
-Fits require at least six usable observations and two exact detections.
-Uncensored samples and samples with only right censoring are supported.
-Censored rows with missing, nonpositive, or nonfinite limits are excluded,
-even when a numeric detected value is present. Rows flagged in both
-censoring directions raise an error. Missing flags are treated as false.
-Insufficient samples return \code{method = "insufficient_data"}; fitting errors,
-warnings, or invalid parameter estimates return \code{method = "failed_fit"}.
-Both cases return missing geometric means and confidence limits.
-If all usable censoring intervals share a single uncensored-coded value,
-the likelihood has no finite positive-scale maximum. Such boundary cases
-return \code{failed_fit} even if numerical rounding lets the solver report success.
+A fit needs at least six usable records, including at least two exact
+values. Data with no censoring, or with right censoring only, are fine.
 
-Unweighted confidence limits assume independent observations and an
-appropriate lognormal model. They do not account for spatial dependence
-or preferential sampling; spatial confidence limits remain experimental.
-Minimum observation counts are computational guards, not reliability guarantees.
+Records that can't be used are left out rather than guessed at: a censored
+record with a missing, zero, negative or non-finite limit is excluded even
+if it also has a numeric value. A record flagged as both left- and
+right-censored is an error. A missing flag counts as \code{FALSE}.
+
+When a fit isn't possible the geometric mean and confidence limits are
+missing, and \code{method} says why:
+\itemize{
+\item \code{"insufficient_data"}: too few usable records.
+\item \code{"failed_fit"}: the fit raised an error or warning, or gave invalid
+parameters. This includes the case where every usable record is consistent
+with one single exact value. The likelihood then has no proper maximum
+(the fitted spread collapses to zero), so the result is reported as failed
+even if the solver claims success.
+}
+
+Confidence limits from an unweighted fit assume independent samples and a
+lognormal distribution. They don't account for spatial dependence or
+preferential sampling. The minimum record counts are there to keep the
+arithmetic stable; they are not a guarantee that the estimate is reliable.
+
+A nondetect is stored as the interval (0, limit). For the lognormal fit it is
+passed to \code{\link[survival:survreg]{survival::survreg()}} with an open lower end, the coding that
+every supported version of the survival package accepts.
+}
+\examples{
+# Synthetic concentrations and reporting bounds, in ug/kg.
+x <- data.frame(
+  detected_val = c(NA, NA, 40, 60, 85, 110, 150, 210, 330, NA),
+  left_cen = c(TRUE, TRUE, rep(FALSE, 8)),
+  left_limit = c(20, 30, rep(NA_real_, 8)),
+  right_cen = c(rep(FALSE, 9), TRUE),
+  right_limit = c(rep(NA_real_, 9), 500),
+  amethod = "MS_HF_UT"
+)
+fit_cen_lognorm(x)[c("method", "n_total", "n_left", "n_right", "geomean")]
+# All-nondetect data retain a missing estimate.
+all_nd <- data.frame(detected_val = NA_real_, left_cen = TRUE,
+  left_limit = rep(50, 6), right_cen = FALSE, right_limit = NA_real_,
+  amethod = "MS_HF_UT")
+fit_cen_lognorm(all_nd)[c("method", "n_total", "geomean")]
 }
 \references{
+Helsel, D. R. \emph{Statistics for Censored Environmental Data Using Minitab
+and R}, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+\doi{10.1002/9781118162729}
+
 Helsel, D. R. (1990). Less than obvious: Statistical treatment of data below
 the detection limit. \emph{Environmental Science & Technology}, 24(12),
 1766-1774. \doi{10.1021/es00082a001}
+
+Therneau, T. M. A Package for Survival Analysis in R. R package
+\code{survival}, used here for the interval-censored lognormal fit
+(\code{\link[survival:survreg]{survival::survreg()}}). \url{https://CRAN.R-project.org/package=survival}
+
+Therneau, T. M. and Grambsch, P. M. (2000). \emph{Modeling Survival Data:
+Extending the Cox Model}. Springer, New York.
+}
+\seealso{
+\code{\link[survival:Surv]{survival::Surv()}}
 }

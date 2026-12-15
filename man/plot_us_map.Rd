@@ -2,7 +2,7 @@
 % Please edit documentation in R/map_plot.r
 \name{plot_us_map}
 \alias{plot_us_map}
-\title{U.S. choropleth map of state-level geomeans}
+\title{Map of state geometric means}
 \usage{
 plot_us_map(
   mle_state_df,
@@ -13,18 +13,30 @@ plot_us_map(
 )
 }
 \arguments{
-\item{mle_state_df}{Output of mle_by_state().}
+\item{mle_state_df}{Result of \code{\link[=mle_by_state]{mle_by_state()}}, with two-letter \code{state}
+codes.}
 
-\item{unit_label}{Label for legend.}
+\item{unit_label}{Unit for the legend. Default \code{"ug kg^-1"}.}
 
-\item{element_label}{Element label for legend and default title.}
+\item{element_label}{Element name for the legend and default title.
+Default \code{"Ag"}.}
 
-\item{medium_label}{Optional medium label for default title (e.g. "soils" or
-"sediments").}
+\item{medium_label}{Optional medium for the default title, such as
+\code{"soils"}.}
 
-\item{title}{Optional plot title. If NULL, a title is built from
-\code{element_label} and \code{medium_label}.}
+\item{title}{Plot title. \code{NULL} builds one from \code{element_label} and
+\code{medium_label}.}
+}
+\value{
+A ggplot object (drawn with the usmap package).
 }
 \description{
-U.S. choropleth map of state-level geomeans
+Colours each US state by its geometric mean, on a log scale.
+}
+\examples{
+# Synthetic values in ug/kg, supplied only to demonstrate the map.
+state_fit <- data.frame(state = c("CA", "NV", "UT"),
+                        geomean = c(75, 100, 125))
+plot_us_map(state_fit, unit_label = "ug kg^-1",
+            title = "Synthetic Ag map: not observed state concentrations")
 }

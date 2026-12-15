@@ -1,37 +1,55 @@
-#' Flag analytical methods requiring measurement review
+#' Flag analytical methods that need a closer look
 #'
-#' Annotate reported observations without changing values, censoring fields,
-#' validation status or row counts. This is a limited USGS method-code review,
-#' not a certification of quantitative precision or statistical validity.
+#' Labels each record by its USGS analytical-method code, so records measured
+#' with semi-quantitative methods can be spotted. Values, censoring,
+#' `validation_status` and row counts are not changed. This is a narrow check
+#' of method codes, not a judgement of measurement precision.
 #'
-#' @param df A data frame of reported observations.
-#' @param method_col Method-code column. If absent, missing method information
-#'   is reported rather than inferred from another field.
-#' @return The input as a tibble with `method_review_status`,
-#'   `review_semiquantitative` and `method_review_source`. Existing columns with
-#'   those derived names are recalculated. Original method labels are preserved.
-#'   The logical review flag is TRUE for documented semiquantitative codes and
-#'   NA otherwise; NA does not mean that the method is quantitative.
+#' @param df Data frame of reported results.
+#' @param method_col Column holding the method code. Default `"amethod"`. If the
+#'   column isn't there, every method is reported as not supplied; it is never
+#'   guessed from another field.
+#' @return `df` as a tibble with three columns added (or recalculated if they
+#'   already exist):
+#'   * `method_review_status`: see Details.
+#'   * `review_semiquantitative`: `TRUE` for a known semi-quantitative code,
+#'     `NA` otherwise. `NA` doesn't mean the method is quantitative.
+#'   * `method_review_source`: link to the USGS documentation for flagged
+#'     codes, `NA` otherwise.
+#'
+#'   The original method labels are kept as they are.
 #' @details
-#' Currently recognizes USGS `ES_SQ` and `ES_H2O_P` as semiquantitative methods.
-#' Matching ignores letter case and surrounding whitespace. Missing/blank codes
-#' receive `method_not_supplied`, the literal code `UNKNOWN` receives
-#' `method_unspecified`, and other codes receive `method_not_reviewed`.
-#' Recognized codes receive `review_semiquantitative` with a documentation URL.
-#' The not-reviewed status is no decision from this limited rule, not a finding
-#' that another analytical method is faulty.
+#' Codes are compared ignoring case and surrounding spaces.
+#' `method_review_status` is one of:
+#' * `review_semiquantitative`: `ES_SQ` or `ES_H2O_P`, the USGS
+#'   semi-quantitative emission-spectrography methods.
+#' * `method_not_supplied`: the code is missing or blank.
+#' * `method_unspecified`: the code is literally `UNKNOWN`.
+#' * `method_not_reviewed`: any other code. This means only that this check
+#'   has no rule for it, not that anything is wrong with the method.
 #'
-#' A method family does not establish a unique reporting-class table or a
-#' record-specific detection-limit design. No numeric class bounds, laboratory,
-#' reporting era or missing method are invented. Unqualified values under these
-#' methods need not represent exact continuous measurements; uncensored counts
-#' elsewhere describe the input coding, not measurement precision. Estimates
-#' are not filtered or changed, and clearing count-review flags does not resolve
-#' method concerns. Spatial confidence limits remain experimental.
+#' A semi-quantitative method doesn't come with a single table of reporting
+#' classes or record-level detection limits, so no numeric class bounds,
+#' laboratory, reporting era or missing method is invented. Unqualified values
+#' from these methods may not be exact continuous measurements; elsewhere in
+#' the package, "exact" counts describe how values were coded, not how precise
+#' they are.
+#'
+#' Nothing is filtered or changed. Passing the count-based checks of
+#' [flag_estimate_information()] doesn't resolve a method concern.
 #'
 #' @references
 #' USGS Data Series 759, analytical-method code definitions:
 #' \url{https://pubs.usgs.gov/ds/759/contents/DS759_pamphlet.pdf}.
+#' @examples
+#' # Synthetic reports retain their recorded method labels.
+#' reports <- data.frame(
+#'   amethod = c("ES_SQ", "MS_HF_UT", "UNKNOWN", NA, " es_h2o_p "),
+#'   qvalue = c("0.1", "0.2", "0.3", "0.4", "0.5")
+#' )
+#' review <- flag_analytical_methods(reports)
+#' review[c("amethod", "method_review_status", "review_semiquantitative")]
+#' # An unreviewed method is not certified quantitative by this check.
 #' @export
 flag_analytical_methods <- function(df, method_col = "amethod") {
   if (!is.data.frame(df)) stop("df must be a data frame")
@@ -65,11 +83,13 @@ flag_analytical_methods <- function(df, method_col = "amethod") {
   code
 }
 
-# Method counts use the same interval-validity mask as the estimator, with an
-# explicit caller-supplied subset when coordinates or weights restrict a summary.
+# Method-review counts for a summary table. They count the same records the
+# estimate used: the valid intervals, or a narrower subset the caller passes in
+# when coordinates or weights restrict which records count.
 .summarize_analytical_methods <- function(df, usable = NULL, intervals = NULL, include_methods = TRUE) {
   annotated <- flag_analytical_methods(df)
-  # Reuse the caller's validated intervals for custom column names and weights.
+  # Use the caller's already-checked intervals when given, so custom column
+  # names and weights are respected.
   if (is.null(intervals)) intervals <- .censored_intervals(df, "detected_val", "left_cen", "left_limit",
     "right_cen", "right_limit", "analytical method summary")
   coordinate_subset <- !is.null(usable)
@@ -107,8 +127,8 @@ flag_analytical_methods <- function(df, method_col = "amethod") {
   list(summary = summary, methods = table)
 }
 
-# Saved plots must retain unresolved measurement concerns. Older empirical-CDF
-# objects predate method counts; their missing metadata cannot be reconstructed.
+# Caption text so saved plots keep showing unresolved method concerns. Results
+# saved by older versions have no method counts; say so rather than guessing.
 .method_review_caption <- function(summary, n_total) {
   required <- c("n_semiquantitative_used", "n_method_unspecified_used", "n_method_not_reviewed_used")
   if (!all(required %in% names(summary))) {

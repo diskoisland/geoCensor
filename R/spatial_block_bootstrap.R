@@ -1,48 +1,74 @@
-#' Experimental spatial block bootstrap for a declustered geometric mean
+#' Experimental: block-bootstrap interval for a declustered geometric mean
 #'
-#' Resamples occupied nonoverlapping square blocks with replacement and refits
-#' a weighted censored lognormal model. This is an experimental sensitivity
-#' procedure, not a validated confidence-interval method for general NGDB designs.
+#' Resamples square blocks of samples with replacement and refits the weighted
+#' censored lognormal each time, to see how much the declustered geometric mean
+#' moves. This is an experimental sensitivity tool. It has not been validated
+#' as a confidence-interval method for NGDB sampling designs.
 #'
-#' @param df One medium/domain with standard censoring fields and coordinates.
-#' @param x_col,y_col Numeric projected coordinate column names.
+#' @param df One medium and domain, with the standard censoring columns and
+#'   projected coordinates.
+#' @param x_col,y_col Projected coordinate columns.
 #' @param cell_size Declustering cell width, in coordinate units.
-#' @param block_size Resampling block width, in the same units. This is distinct
-#'   from cell_size; assess it against spatial dependence and domain size.
-#' @param n_boot Number of replicates, an integer at least 99. Default 199 is
-#'   intended for pilot work; larger runs are needed to assess tail stability.
-#' @param conf_level Interval probability, strictly between zero and one.
+#' @param block_size Resampling block width, in the same units. This is
+#'   separate from `cell_size`; choose it with spatial dependence and domain
+#'   size in mind.
+#' @param n_boot Number of replicates, at least 99. The default of 199 is for
+#'   trial runs; use more to judge how stable the interval ends are.
+#' @param conf_level Interval probability, between 0 and 1.
 #' @param n_offsets Declustering grid origins per axis.
-#' @param block_origin Length-two finite vector specifying the fixed block origin.
-#' @param min_blocks Minimum occupied blocks required, at least two. Default 10
-#'   is a computational guard, not evidence of adequate spatial replication.
-#' @param min_success Minimum successful replicate fraction, in (0, 1].
-#' @param seed Optional nonnegative integer seed. Seeded calls restore the caller's
-#'   random-number state; NULL uses and advances the current random-number stream.
-#' @return List with summary, replicates, and blocks tibbles. The summary contains
-#'   the declustered point estimate, experimental percentile limits, sample/block
-#'   counts, success counts, and status. Limits are missing for insufficient
-#'   blocks, an invalid point fit, or excessive failed replicates. Returned
-#'   intervals always have status experimental_interval, not validated coverage.
+#' @param block_origin Fixed origin of the block grid, as `c(x, y)`.
+#' @param min_blocks Minimum number of occupied blocks, at least 2. The
+#'   default of 10 keeps the calculation stable; it doesn't show there is
+#'   enough spatial replication.
+#' @param min_success Minimum share of replicates that must fit successfully,
+#'   greater than 0 and at most 1.
+#' @param seed Optional non-negative whole-number seed. With a seed your
+#'   random-number state is restored afterwards; with `NULL` the current
+#'   stream is used and advanced.
+#' @return A list of three tibbles:
+#'   * `summary`: the declustered point estimate, the experimental interval,
+#'     record and block counts, success counts and a status. The interval is
+#'     missing when there are too few blocks, the point fit fails or too many
+#'     replicates fail. A reported interval always has status
+#'     `experimental_interval`; its coverage is not validated.
+#'   * `replicates`: one row per replicate.
+#'   * `blocks`: the occupied blocks.
 #' @details
-#' Usable chemistry and finite coordinates define a common analysis subset.
-#' Each replicate draws as many blocks as are occupied. Declustering weights
-#' are recalculated over the unique selected observations, then multiplied by
-#' each block's draw count. This preserves multiplicity rather than letting
-#' declustering of duplicate coordinates cancel repeated block draws.
-#' Limits are empirical quantiles of successful log geometric means (type 7).
-#' Failures are recorded and never replaced by the point estimate.
+#' Records with usable chemistry and finite coordinates form the analysis set.
+#' Each replicate draws as many blocks as are occupied. Declustering weights are
+#' recomputed for the distinct records drawn and then multiplied by how many
+#' times each block was drawn. (Without that multiplication, declustering would
+#' merge the repeated copies of a block and cancel the resampling.) Interval
+#' ends are percentiles (R's type 7) of the successful replicates' log geometric
+#' means. Failed replicates are recorded and never replaced by the point
+#' estimate.
 #'
-#' The procedure conditions on sampled blocks and cannot recover unsampled
-#' terrain or guarantee correction of informative sampling. Fixed block
-#' boundaries, cross-block dependence, sparse blocks, and censoring can affect
-#' coverage. Validate for the intended sampling design and assess multiple
-#' block sizes/origins before interpreting intervals. This is not an
-#' implementation of the generalised spatial bootstrap of Lahiri and Zhu.
+#' The procedure only resamples blocks that were sampled, so it can't tell you
+#' about unsampled ground or fully correct for preferential sampling. Fixed
+#' block edges, dependence between blocks, sparse blocks and censoring can all
+#' affect coverage. Check it for your sampling design, and try several block
+#' sizes and origins, before relying on the interval. This is not the
+#' generalised spatial bootstrap of Lahiri and Zhu (2006).
 #' @references
 #' Lahiri, S. N. and Zhu, J. (2006). Resampling methods for spatial regression
 #' models under a class of stochastic designs. Annals of Statistics 34, 1774-1813.
 #' \doi{10.1214/009053606000000551}
+#' @examples
+#' # Independent synthetic responses on an illustrative metre grid.
+#' set.seed(6)
+#' xy <- expand.grid(x_m = (0:7) * 10000, y_m = (0:7) * 10000)
+#' value <- rlnorm(nrow(xy), log(0.1), 0.5)
+#' left <- value < 0.06
+#' samples <- data.frame(
+#'   xy, detected_val = ifelse(left, NA_real_, value), left_cen = left,
+#'   left_limit = ifelse(left, 0.06, NA_real_),
+#'   right_cen = FALSE, right_limit = NA_real_
+#' )
+#' trial <- spatial_block_bootstrap(samples, "x_m", "y_m", cell_size = 10000,
+#'                                  block_size = 20000, n_boot = 99, n_offsets = 2,
+#'                                  min_blocks = 4, seed = 1L)
+#' trial$summary
+#' # This is a small experimental demonstration, not validated interval coverage.
 #' @export
 spatial_block_bootstrap <- function(df, x_col, y_col, cell_size, block_size,
                                      n_boot = 199, conf_level = 0.95, n_offsets = 10,

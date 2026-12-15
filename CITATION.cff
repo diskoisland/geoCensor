@@ -5,13 +5,15 @@ abstract: >-
   An R package for parsing, modelling, and visualising left- and right-censored
   element concentrations from the U.S. Geological Survey National Geochemical
   Database (NGDB) and similar datasets, including detection-limit parsing and
-  censoring-aware maximum-likelihood lognormal geometric means by state.
+  censoring-aware maximum-likelihood lognormal geometric means by state,
+  spatial declustering, empirical concentration bounds, spatially weighted
+  rank associations, compositional PCA and exploratory positive matrix factorization.
 type: software
 authors:
   - family-names: Edwards
     given-names: Ross
     email: pedwards5@wisc.edu
-version: 1.2.0
+version: 1.3.1
 license: MIT
 url: "https://github.com/diskoisland/geoCensor"
 repository-code: "https://github.com/diskoisland/geoCensor"
@@ -22,4 +24,7 @@ keywords:
   - detection limits
   - analytical methods
   - spatial coverage
+  - declustering
+  - compositional PCA
+  - positive matrix factorization
   - USGS NGDB

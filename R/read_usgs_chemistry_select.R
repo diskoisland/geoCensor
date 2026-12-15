@@ -1,44 +1,38 @@
-#' Read selected species from a chemistry CSV in batches
+#' Read only selected species from a large chemistry CSV
 #'
-#' Scan the entire file as text, retaining only explicitly requested species and
-#' their original data-record positions. The default [read_usgs_chemistry()]
-#' continues to read all species at once.
+#' Reads the file in batches and keeps only the species you ask for, along with
+#' each kept record's position in the file. Use this when the full file is too
+#' large to hold in memory; [read_usgs_chemistry()] reads everything at once.
 #'
-#' @param chem_csv Path to a readable local chemistry CSV.
-#' @param elements Unique, nonmissing, nonblank character vector of species
-#'   labels. Matching is exact and case-sensitive; input order is retained.
-#' @param chunk_size Maximum number of parsed records per batch, a positive
-#'   integer no larger than `.Machine$integer.max`. Defaults to 10000.
+#' @param chem_csv Path to a local chemistry CSV.
+#' @param elements Species labels to keep, for example `c("Ag", "Au")`. They
+#'   must be unique and non-blank. Matching is exact and case-sensitive.
+#' @param chunk_size Number of records parsed per batch. Default 10000.
 #' @return A list with:
-#' \describe{
-#'   \item{data}{A tibble of selected records with all original columns as text,
-#'     in source order. Empty fields and the literal NA are missing.}
-#'   \item{source_rows}{Numeric vector of one-based parsed data-record ordinals,
-#'     aligned with `data`. The header and empty lines are excluded. A quoted
-#'     field containing newlines belongs to one record. These are not physical
-#'     file line numbers, sample identifiers or independent-site counts.}
-#'   \item{n_input}{Total number of parsed input records, including unselected
-#'     species.}
-#'   \item{n_chunks}{Number of nonempty parser batches scanned.}
-#'   \item{max_chunk_rows}{Largest batch scanned, zero for a header-only file.}
-#'   \item{elements}{Requested species labels, unchanged.}
-#' }
+#'   * `data`: the kept records, every original column as text, in file order.
+#'     Empty fields and the text `NA` become missing.
+#'   * `source_rows`: the position of each kept record among the file's data
+#'     records, counting from 1 and ignoring the header and blank lines. A
+#'     quoted field that spans several lines is still one record. These are
+#'     not line numbers, sample IDs or site counts.
+#'   * `n_input`: how many records the file holds in total.
+#'   * `n_chunks`, `max_chunk_rows`: how many batches were read and the largest
+#'     one (zero for a header-only file).
+#'   * `elements`: the labels you asked for.
 #' @details
-#' Required columns and missing-marker rules are the same as
-#' [read_usgs_chemistry()]. Every batch is parsed, including unselected records.
-#' Duplicate/empty headers, missing required columns and CSV parsing problems
-#' raise errors; no partial selection is returned. Chemistry-value validation
-#' remains the responsibility of [build_element()] and [parse_usgs_q()].
+#' Column requirements and missing-value rules are the same as
+#' [read_usgs_chemistry()]. Every batch is parsed and checked, including records
+#' that are thrown away, and any problem stops the read with an error rather
+#' than returning a partial selection. Values themselves are checked later by
+#' [build_element()] and [parse_usgs_q()].
 #'
-#' No original column is added, overwritten or renamed; `source_rows` is kept
-#' separately even if the source contains a column with that name. Absent species
-#' produce a zero-row tibble with the original columns, without observations
-#' being invented. Species are not trimmed, harmonized or selected by grade.
+#' No column is added, renamed or overwritten; positions are returned
+#' separately, even if the file has its own `source_rows` column. A species
+#' that isn't in the file gives an empty table with the original columns.
+#' Labels are not trimmed or harmonised.
 #'
-#' Parser batches are bounded by `chunk_size`, but retained records and final
-#' binding still require memory proportional to the selected output. This is
-#' not a constant-memory reader or an assurance that an arbitrary file will fit
-#' in memory. The source file must remain unchanged during reading.
+#' Batching limits the memory needed while parsing, but the kept records still
+#' have to fit in memory. Don't change the file while it is being read.
 #' @examples
 #' path <- tempfile(fileext = ".csv")
 #' writeLines(c("lab_id,species,qvalue,unit", "001,Ag,2.0000,ppm",
@@ -66,8 +60,9 @@ read_usgs_chemistry_select <- function(chem_csv, elements, chunk_size = 10000) {
   }
   types <- readr::cols(.default = readr::col_character())
   plain <- function(x) tibble::as_tibble(as.data.frame(x, stringsAsFactors = FALSE))
-  # The chunked parser has no name_repair argument. Validate before it can
-  # repair ambiguous headers, and keep the empty schema for absent species.
+  # The chunked reader can't refuse duplicate column names, so read just the
+  # header first and check it. The empty header table is also what we return
+  # when none of the requested species is present.
   header <- readr::read_csv(chem_csv, n_max = 0, col_types = types,
     na = c("", "NA"), trim_ws = FALSE, name_repair = "check_unique",
     show_col_types = FALSE, progress = FALSE)

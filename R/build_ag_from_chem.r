@@ -1,27 +1,62 @@
-#' Build Ag (or other element) censoring fields from a chemistry data frame
+#' Censoring fields for one element from a chemistry table
 #'
-#' @param chem_df Data frame with at least columns: lab_id, species, qvalue, and
-#'   unit. A qualifier column is optional and treated as missing when absent.
-#' @param element Element symbol to filter (e.g. "Ag").
-#' @param to_ugkg Logical; if TRUE, convert ppm (mg/kg) → µg/kg.
+#' Picks out one element (silver by default) from a long chemistry table,
+#' turns each reported value into censoring fields with [parse_usgs_q()],
+#' converts units, and adds the analytical-method review from
+#' [flag_analytical_methods()]. [build_element()] is the same function under a
+#' general name.
 #'
-#' @return A data frame retaining each input row for that element, including
-#'         detected_val, left_cen, left_limit, right_cen, right_limit, value_unit.
-#' `validation_status` identifies unusable values and unsupported units.
-#' Supported mass-fraction units are ppm, mg/kg, ppb, ug/kg (including micro
-#' symbols), pct, and percent. Duplicate sample rows are retained.
-#' If `summary` contains an explicit upper-censoring suffix in its first
-#' (best-ranked) analysis, that value rounds to the reported qvalue, and a known
-#' method matches with compatible usable coding, its censoring is recovered.
-#' Missing/UNKNOWN methods, mismatches, malformed entries and coding conflicts
-#' block recovery. The original qvalue/qualifier are then parsed as reported.
-#' `summary_recovery_status` records recovery, unnecessary recovery, no upper
-#' evidence, or a specific blocking reason; it does not certify measurement QA.
-#' `qvalue_raw` retains the original value;
-#' `censoring_source` records whether the limit came from summary or qvalue.
-#' [flag_analytical_methods()] adds separate method-review fields. Method
-#' concerns do not change `validation_status`, censoring fields or values;
-#' semiquantitative reporting-class bounds are not inferred.
+#' @param chem_df Chemistry table with at least `lab_id`, `species`, `qvalue`
+#'   and `unit`. A `qualifier` column is optional; without one, every
+#'   qualifier is treated as missing.
+#' @param element Element symbol to keep, for example `"Ag"`.
+#' @param to_ugkg If `TRUE` (the default), convert values and limits to ug/kg.
+#'   Supported units are ppm, mg/kg, ppb, ug/kg (including the micro-sign
+#'   spellings), pct, percent and %. Any other unit is marked
+#'   `unsupported_unit`.
+#'
+#' @return The element's rows, all kept (including repeats and unusable rows),
+#'   with `detected_val`, `left_cen`, `left_limit`, `right_cen`, `right_limit`,
+#'   `value_unit` and `validation_status` added, plus:
+#'   * `qvalue_raw`: the reported value exactly as given.
+#'   * `censoring_source`: whether the censoring came from `qvalue` or was
+#'     recovered from `summary` (see Details).
+#'   * `summary_recovery_status`: the outcome of that recovery check.
+#'   * The method-review columns from [flag_analytical_methods()]. These never
+#'     change values, censoring or `validation_status`.
+#'
+#' @details
+#' Some USGS best-value exports round `qvalue` to two decimal places, which can
+#' wipe out the `.1111` code that marks an upper limit. The `summary` column
+#' lists the original analyses, best-ranked first. When that first entry
+#' carries the upper-limit code, the upper limit is recovered from it, but only
+#' if all of these hold:
+#' * its value rounds to the reported `qvalue`;
+#' * the analytical method is known and matches;
+#' * the two codings don't conflict.
+#'
+#' Otherwise `qvalue` and `qualifier` are used exactly as reported.
+#' `summary_recovery_status` is one of:
+#' * `recovered_summary_upper_limit`: the limit was recovered.
+#' * `original_upper_limit_retained`: `qvalue` already carried it.
+#' * `no_upper_limit_evidence`: the summary has no upper-limit code.
+#' * `no_summary`: there is no summary to check.
+#' * a `blocked_` reason (value or limit disagreement, censoring conflict,
+#'   method mismatch or missing method, a coding that needs review, or a
+#'   malformed summary).
+#'
+#' None of this certifies measurement quality. Semi-quantitative reporting
+#' classes are not turned into bounds.
+#' @examples
+#' chemistry <- data.frame(
+#'   lab_id = c("001", "002", "003"), species = "Ag",
+#'   qvalue = c("0.12", "-0.05", "10.1111"), unit = "ppm",
+#'   amethod = "MS_HF_UT"
+#' )
+#' silver <- build_ag_from_chem(chemistry)
+#' # Raw text is retained beside values and limits converted to ug/kg.
+#' silver[c("lab_id", "qvalue_raw", "detected_val", "left_limit",
+#'          "right_limit", "value_unit")]
 #' @export
 build_ag_from_chem <- function(chem_df,
                                element = "Ag",
@@ -85,11 +120,12 @@ build_ag_from_chem <- function(chem_df,
   )
 }
 
-# Best-value CSV exports may round qvalue to two decimal places. The first
-# summary value is the best-ranked original analysis (USGS data dictionary).
-# Inspect only potential upper-suffix entries. The standalone audit supplies the
-# same strict first-entry/method/coding rules without auditing millions of ordinary
-# rows during routine parsing. Blocked evidence leaves original coding intact.
+# Best-value exports can round qvalue to two decimals and lose the .1111
+# upper-limit code. The first summary entry is the best-ranked original
+# analysis (per the USGS data dictionary). Only rows whose first entry carries
+# the code are checked, using the same rules as audit_summary_precision(), so
+# routine parsing doesn't audit millions of ordinary rows. If the check blocks
+# recovery, the reported coding is left as it is.
 .qvalue_for_censoring <- function(df) {
   value <- as.character(df$qvalue)
   source <- rep("qvalue", nrow(df))

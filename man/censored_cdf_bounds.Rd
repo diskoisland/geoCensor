@@ -2,7 +2,7 @@
 % Please edit documentation in R/censored_cdf_bounds.R
 \name{censored_cdf_bounds}
 \alias{censored_cdf_bounds}
-\title{Bound the empirical CDF without replacing censored values}
+\title{Share of records at or below each concentration, with nondetects as ranges}
 \usage{
 censored_cdf_bounds(
   df,
@@ -18,52 +18,90 @@ censored_cdf_bounds(
 \arguments{
 \item{df}{Data frame with the standard censoring columns.}
 
-\item{thresholds}{Positive finite concentrations in the same units as df.
-Results use the sorted unique thresholds.}
+\item{thresholds}{Positive concentrations, in the same units as \code{df}.
+Results are given for the sorted, unique thresholds.}
 
-\item{weight_col}{Optional column of finite nonnegative weights. Zero-weight
-rows are excluded. Weights are normalized over usable observations.}
+\item{weight_col}{Optional column of non-negative weights. Rows with zero
+weight are left out, and the rest are rescaled to sum to one.}
 
-\item{col_detected}{Column name for exact values.}
+\item{col_detected}{Column of exact values.}
 
-\item{col_left_flag, col_left_limit}{Column names for left-censoring indicators
-and upper limits.}
+\item{col_left_flag, col_left_limit}{Left-censoring flag and reporting limit.}
 
-\item{col_right_flag, col_right_limit}{Column names for right-censoring
-indicators and lower limits.}
+\item{col_right_flag, col_right_limit}{Right-censoring flag and lower limit.}
 }
 \value{
-A list of class geocensor_cdf_bounds, containing cdf (threshold,
-cdf_lower, cdf_upper, censoring_gap) and support (usable/excluded counts,
-censoring-weight shares and Kish weight effective n). Empty usable subsets
-have missing CDF values and weight fractions.
-Analytical-method review counts/status are appended to support; see
-\code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. Used counts exclude invalid and zero-weight
-rows and describe records, not their share of weight.
+An object of class \code{geocensor_cdf_bounds}, a list with:
+\itemize{
+\item \code{cdf}: \code{threshold}, \code{cdf_lower}, \code{cdf_upper} and \code{censoring_gap} (the
+difference). All missing if no records are usable.
+\item \code{support}: usable and excluded counts, shares of records and of weight
+by censoring type, the Kish effective sample size of the weights, and the
+analytical-method review from \code{\link[=flag_analytical_methods]{flag_analytical_methods()}}. Counts are of
+records, not of weight, and leave out unusable and zero-weight rows.
+}
 }
 \description{
-Calculates the minimum and maximum possible empirical cumulative fraction
-at specified concentrations, retaining left- and right-censoring limits.
-Optional observation weights can describe an occupied-cell sensitivity
-analysis. No concentration model is fitted.
+For each threshold concentration, reports the smallest and largest possible
+share of records at or below it (the empirical cumulative distribution).
+Nondetects and over-range values keep their limits instead of being given
+made-up values, and no distribution is fitted. Optional weights, such as
+declustering weights, can be applied.
 }
 \details{
-At a threshold t, exact observations at or below t are counted in both
-bounds. Left-censored observations count in the lower bound when their limit
-is at or below t, and can count in the upper bound at every positive t.
-Right-censored observations never count in the lower bound and can count in
-the upper bound only when their limit is strictly below t.
+At a threshold t:
+\itemize{
+\item An exact value at or below t counts in both bounds.
+\item A nondetect counts in the lower bound when its limit is at or below t,
+and in the upper bound at any positive t (it could be close to zero).
+\item An over-range value never counts in the lower bound, and counts in the
+upper bound only when its limit is strictly below t.
+}
 
-These are identification bounds on the empirical CDF of the supplied usable
-records, conditional on the censoring statements and weights. They are not
-confidence intervals, population CDF bounds, a goodness-of-fit test, or a
-correction for preferential sampling. Even when both bounds coincide,
-sampling and spatial uncertainty remain. Weights do not provide concentrations
-in unobserved cells. Apply within a defined sampling medium/domain.
-Censored rows follow the same validation/exclusion rules as \code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}.
-Exact observations here describe uncensored input coding, not verified
-measurement precision. Method concerns remain visible even when the bounds
-coincide. No semiquantitative reporting-class interval is inferred.
+The bounds describe these records, given their reported limits and weights.
+They are not confidence intervals, bounds on the population distribution, a
+goodness-of-fit test, or a correction for preferential sampling. Even where
+the two bounds coincide, sampling and spatial uncertainty remain, and the
+weights don't supply concentrations for unsampled cells. Use one sampling
+medium and domain at a time.
+
+Censored records with unusable limits are left out by the same rules as
+\code{\link[=fit_cen_lognorm]{fit_cen_lognorm()}}. "Exact" means coded as uncensored, not verified as
+precise, so method concerns stay visible in \code{support} even when the bounds
+coincide. Semi-quantitative reporting classes are not turned into ranges.
+
+Helsel (2012) provides background on environmental censoring. Manski
+(2005) describes partial identification when information leaves a range
+of possible values. Here the bounds are calculated directly from the
+supplied intervals and weights; neither a population distribution nor
+a nonparametric maximum-likelihood distribution is fitted.
+}
+\examples{
+# Synthetic exact values, one nondetect and one over-range result, in ug/kg.
+x <- data.frame(
+  detected_val = c(40, 80, 120, NA, NA),
+  left_cen = c(FALSE, FALSE, FALSE, TRUE, FALSE),
+  left_limit = c(NA, NA, NA, 100, NA),
+  right_cen = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+  right_limit = c(NA, NA, NA, NA, 500),
+  amethod = "MS_HF_UT"
+)
+x$weight <- c(1, 1, 2, 1, 1)
+bounds <- censored_cdf_bounds(x, thresholds = c(25, 50, 100, 200, 1000),
+                              weight_col = "weight")
+bounds$cdf
+bounds$support[c("n_total", "n_exact", "n_left", "n_right", "weighted")]
+}
+\references{
+Helsel, D. R. \emph{Statistics for Censored Environmental Data Using Minitab
+and R}, 2nd ed.; Wiley: Hoboken, NJ, 2012.
+\doi{10.1002/9781118162729}
+
+Manski, C. F. Partial Identification with Missing Data: Concepts and
+Findings. \emph{International Journal of Approximate Reasoning} 2005,
+39 (2-3), 151-165. \doi{10.1016/j.ijar.2004.10.006}
+
+Kish, L. (1965). \emph{Survey Sampling}. Wiley, New York.
 }
 \seealso{
 \code{\link[=plot_censored_cdf_bounds]{plot_censored_cdf_bounds()}}, \code{\link[=declustering_sensitivity]{declustering_sensitivity()}}

@@ -1,6 +1,8 @@
 ---
 title: "Upper Illinois River Basin: censoring, sampling support and declustering"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    mathjax: null
 vignette: >
   %\VignetteIndexEntry{Upper Illinois River Basin: censoring, sampling support and declustering}
   %\VignetteEngine{knitr::rmarkdown}

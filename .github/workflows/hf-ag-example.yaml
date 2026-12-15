@@ -17,24 +17,92 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   reproduce:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v6
-      - uses: r-lib/actions/setup-r@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check workflow security policy
+        run: python -B scripts/security/check_workflows.py --root .
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
           r-version: release
-      - uses: r-lib/actions/setup-r-dependencies@v2
+      - name: Verify installer credential environment
+        id: installer-credentials
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        run: |
+          keys <- c("GITHUB_PAT", "GITHUB_TOKEN", "GH_TOKEN")
+          empty <- !nzchar(Sys.getenv(keys, unset = ""))
+          cat("Installer credential environment empty:", all(empty), "\n")
+          if (!all(empty)) stop("Installer credential variables must be empty", call. = FALSE)
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        id: dependencies
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
         with:
           extra-packages: |
             any::sf
             any::maps
             any::jsonlite
             any::digest
+          cache: false
+      # PR-controlled metadata is diagnostic; release evidence needs independent verification.
+      - name: Record diagnostic validation metadata
+        id: security-metadata
+        shell: bash
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+          SECURITY_RAW_DIR: ${{ runner.temp }}/security-environment/hf-ag-example
+        run: |
+          Rscript --vanilla scripts/security/record_environment.R "$SECURITY_RAW_DIR"
+          python -B scripts/security/create_sbom.py --environment "$SECURITY_RAW_DIR" --lockfile .github/pkg.lock --allow-missing-lock
+      - name: Stage scanned diagnostic metadata
+        id: stage-security-metadata
+        if: ${{ always() && steps.security-metadata.outcome == 'success' }}
+        shell: bash
+        env:
+          SECURITY_RAW_DIR: ${{ runner.temp }}/security-environment/hf-ag-example
+          SECURITY_UPLOAD_DIR: ${{ runner.temp }}/security-artifacts/hf-ag-example
+        run: python -B scripts/security/stage_environment.py --source "$SECURITY_RAW_DIR" --destination "$SECURITY_UPLOAD_DIR"
+      - name: Keep diagnostic environment metadata
+        if: ${{ always() && steps.stage-security-metadata.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node 24)
+        with:
+          name: security-environment-hf-ag-example-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/security-artifacts/hf-ag-example
+          if-no-files-found: error
+          retention-days: 14
+          archive: true
       - name: Install geoCensor
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
         run: R CMD INSTALL .
       - name: Check cohort and numerical edge cases
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
         run: Rscript docs/examples/hf-icpms-ag-maps/check.R
       - name: Refit every displayed cell and reproduce all six maps
+        env:
+          GITHUB_PAT: ''
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
         run: Rscript docs/examples/hf-icpms-ag-maps/run.R "$RUNNER_TEMP/ag-hf-example" --refit

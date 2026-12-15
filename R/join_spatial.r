@@ -1,12 +1,37 @@
-#' Join element data (e.g., Ag) to NGDB main metadata by lab_id
+#' Attach sample metadata to chemistry records
 #'
-#' @param elem_df Data frame with at least lab_id.
-#' @param main_df Output of \code{read_clean_main()}.
-#' @param extra_cols Character vector of extra metadata cols to keep.
+#' Joins columns from the sample metadata (such as state and coordinates) onto
+#' chemistry records by `lab_id`. [join_sed_main()] does the same and exists
+#' so sediment code reads naturally.
 #'
-#' @return Joined data frame with a `join_audit` attribute containing matched,
-#'   unmatched, and repeated chemistry row counts. Duplicate or missing metadata
-#'   IDs raise an error. Unmatched and repeated chemistry rows warn and are retained.
+#' @param elem_df Chemistry records with a `lab_id` column.
+#' @param main_df Sample metadata, from [read_clean_main()].
+#' @param extra_cols Metadata columns to bring across. Columns that aren't in
+#'   `main_df` are skipped.
+#'
+#' @return The chemistry records with the metadata columns added, in the
+#'   original order. A `join_audit` attribute counts matched, unmatched and
+#'   repeated chemistry rows.
+#' @details
+#' `lab_id` values are compared as text with surrounding spaces removed.
+#'
+#' Missing, blank or repeated `lab_id` values in the metadata are errors,
+#' because a repeated ID would duplicate chemistry records in the join.
+#' Chemistry records with no matching metadata are kept (with missing
+#' metadata) and reported in a warning. Repeated `lab_id` values in the
+#' chemistry are also kept, with a warning to check that they really are
+#' separate samples.
+#' @examples
+#' chemistry <- data.frame(lab_id = c("0002", "0001"),
+#'                         detected_val = c(0.2, 0.1))
+#' metadata <- data.frame(
+#'   lab_id = c("0001", "0002"), state = c("NV", "UT"),
+#'   lat_wgs84 = c(38.5, 39.0), long_wgs84 = c(-116, -111)
+#' )
+#' joined <- join_soil_main(chemistry, metadata,
+#'   extra_cols = c("state", "lat_wgs84", "long_wgs84"))
+#' joined  # The chemistry row order is preserved.
+#' attr(joined, "join_audit")
 #' @export
 join_soil_main <- function(elem_df,
                            main_df,
@@ -44,13 +69,25 @@ join_soil_main <- function(elem_df,
   out
 }
 
-#' Alias for joining sediments (identical behavior)
+#' Attach sample metadata to sediment chemistry records
 #'
-#' @param elem_df Data frame with at least lab_id.
-#' @param main_df Output of \code{read_clean_main()}.
-#' @param extra_cols Character vector of extra metadata cols to keep.
+#' Identical to [join_soil_main()].
 #'
-#' @return Joined data frame.
+#' @inheritParams join_soil_main
+#'
+#' @return The chemistry records with the metadata columns added and a
+#'   `join_audit` attribute.
+#' @examples
+#' chemistry <- data.frame(lab_id = c("S01", "S02"),
+#'                         qvalue = c("0.08", "-0.1"))
+#' metadata <- data.frame(
+#'   lab_id = c("S01", "S02"), state = c("WA", "OR"),
+#'   lat_wgs84 = c(45.8, 44.2), long_wgs84 = c(-122, -121)
+#' )
+#' joined <- join_sed_main(chemistry, metadata,
+#'   extra_cols = c("state", "lat_wgs84", "long_wgs84"))
+#' joined  # Joining metadata does not replace the original reporting codes.
+#' attr(joined, "join_audit")
 #' @export
 join_sed_main <- function(elem_df,
                           main_df,

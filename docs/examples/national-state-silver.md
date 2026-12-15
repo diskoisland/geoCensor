@@ -1,5 +1,12 @@
 # Silver in US soil and sediment: spatial declustering
 
+> **Not the manuscript analysis.** This example uses a different cohort and
+> estimator from the silver analysis in the authors' manuscript (in review).
+> The manuscript uses a western-states, low-reporting-limit (≤0.5 mg/kg) HF
+> ICP-MS cohort from Granitto et al. (2026), with weighted empirical statistics
+> rather than fitted lognormal means. Values here differ and should not be cited
+> as the manuscript's results.
+
 Dense sampling can give a small area disproportionate influence over a national
 or state summary. This example uses silver (Ag) to show how cell declustering
 changes descriptive estimates while retaining results reported below or above

@@ -56,47 +56,77 @@
   )
 }
 
-#' Compare censored parametric distributions
+# Nondetects are stored as the interval (0, U). Distributions that only allow
+# positive values (lognormal, Weibull and so on) must get an open lower end (NA)
+# instead of 0, because older versions of survival reject log(0). Distributions
+# on the whole real line keep the recorded 0, so their likelihood is unchanged.
+.survreg_interval_response <- function(lower, upper, distribution) {
+  positive <- c("weibull", "exponential", "rayleigh", "loggaussian",
+                "lognormal", "loglogistic")
+  if (distribution %in% positive) lower[lower == 0] <- NA_real_
+  survival::Surv(lower, upper, type = "interval2")
+}
+
+#' Compare how well different distributions fit censored data
 #'
-#' Fits one or more parametric distributions to left/right/interval-censored
-#' concentration data using [survival::survreg()] and compares them by AIC.
-#' This is a diagnostic for whether the lognormal assumption is competitive
-#' against other censored parametric choices such as Weibull or log-logistic.
+#' Fits several distributions (lognormal, Weibull and log-logistic by default)
+#' to the same censored concentrations with [survival::survreg()] and ranks
+#' them by AIC. Use it to check whether the lognormal assumption holds up
+#' against reasonable alternatives.
 #'
-#' @param df Data frame with censoring columns.
-#' @param distributions Character vector of `survreg` distributions to compare.
-#'   Defaults to `c("lognormal", "weibull", "loglogistic")`.
-#' @param col_detected Column name for detected values.
-#' @param col_left_flag Logical column marking left-censored values.
-#' @param col_left_limit Numeric LOD for left-censored values.
-#' @param col_right_flag Logical column marking right-censored values.
-#' @param col_right_limit Numeric upper limit for right-censored values.
-#' @param min_total Minimum number of usable observations required to fit.
-#' @param min_exact Minimum number of exact detections required to fit.
+#' @param df Data frame with the censoring columns.
+#' @param distributions `survreg` distribution names to compare. Default
+#'   `c("lognormal", "weibull", "loglogistic")`.
+#' @param col_detected Column of exact values.
+#' @param col_left_flag Logical column marking nondetects.
+#' @param col_left_limit Reporting limit for each nondetect.
+#' @param col_right_flag Logical column marking over-range values.
+#' @param col_right_limit Upper limit for each over-range value.
+#' @param min_total Minimum usable records needed to fit.
+#' @param min_exact Minimum exact values needed to fit.
 #'
-#' @return A tibble with one row per distribution and columns for sample counts,
-#'   log-likelihood, degrees of freedom, AIC, delta AIC, Akaike weight, best-fit
-#'   flag, convergence flag, and any warning/error message.
-#'   Analytical-method review counts/status are appended for each distribution,
-#'   including unavailable fits; see [flag_analytical_methods()]. Used counts
-#'   describe eligible observations, not successful model fits.
+#' @return A tibble with one row per distribution: record counts,
+#'   log-likelihood, degrees of freedom, AIC, difference from the best AIC,
+#'   Akaike weight, whether it is the best fit, whether it converged, and any
+#'   warning or error message. The analytical-method review columns are added
+#'   to every row, including failed fits; their counts are of usable records,
+#'   not of successful fits.
 #' @details
-#' Fits with warnings or nonfinite parameter estimates are marked as not
-#' converged and excluded from delta AIC, Akaike weights, and best-fit flags.
-#' Raw AIC values are retained for inspection. Invalid censoring limits are
-#' excluded and contradictory censoring flags raise an error, as in
-#' [fit_cen_lognorm()].
-#' Estimated-scale families with a common uncensored point in every interval
-#' have no finite positive-scale maximum and are excluded with message
-#' `zero_scale_boundary`. Fixed-scale exponential and Rayleigh models retain
-#' their ordinary fitting rules. Supplied values are not rounded or discarded.
+#' A fit that warns or gives non-finite parameters is marked as not converged
+#' and left out of the AIC differences, weights and best-fit choice; its raw
+#' AIC is still shown. Records are checked as in [fit_cen_lognorm()]: unusable
+#' limits are left out and contradictory flags are errors.
 #'
-#' AIC comparison is not a formal proof that a distribution is true. It is a
-#' likelihood-based diagnostic for whether the lognormal model fits better or
-#' worse than alternative parametric censored models on the same data.
-#' Rankings are conditional on the reported censoring codes; an AIC winner does
-#' not resolve analytical-method concerns, validate measurement precision or
-#' establish independent observations. No reporting-class bounds are inferred.
+#' If every record is consistent with one single exact value, distributions
+#' with a fitted spread have no proper estimate; they are left out with the
+#' message `zero_scale_boundary`. The exponential and Rayleigh distributions,
+#' whose spread is fixed, are fitted as usual. Values are never rounded or
+#' dropped to avoid this.
+#'
+#' Distributions that only allow positive values are given nondetects as
+#' intervals with an open lower end, so they put no probability below zero.
+#' Distributions on the whole real line keep the recorded zero as the lower
+#' end. The data themselves are unchanged.
+#'
+#' The lowest AIC is the best-supported of the candidates on these data, not
+#' proof that it is the true distribution. Rankings depend on the reported
+#' censoring codes, and a winning distribution doesn't settle method concerns,
+#' measurement precision or independence. No reporting-class bounds are
+#' inferred.
+#' @examples
+#' # Synthetic quantile grid, with low and high values retained as bounds.
+#' value <- stats::qlnorm(stats::ppoints(40), meanlog = log(100), sdlog = 0.6)
+#' left <- value < 50
+#' right <- value > 250
+#' x <- data.frame(
+#'   detected_val = ifelse(left | right, NA_real_, value),
+#'   left_cen = left, left_limit = ifelse(left, 50, NA_real_),
+#'   right_cen = right, right_limit = ifelse(right, 250, NA_real_),
+#'   amethod = "MS_HF_UT"
+#' )
+#' fits <- compare_censored_distributions(x)
+#' fits[c("distribution", "n_total", "AIC", "delta_AIC", "converged")]
+#' # An AIC ranking compares these candidates; it does not verify a population model.
 #' @export
 compare_censored_distributions <- function(
     df,
@@ -174,11 +204,8 @@ compare_censored_distributions <- function(
     fit <- tryCatch(
       withCallingHandlers(
         survival::survreg(
-          survival::Surv(
-            intervals$lower[intervals$ok],
-            intervals$upper[intervals$ok],
-            type = "interval2"
-          ) ~ 1,
+          .survreg_interval_response(intervals$lower[intervals$ok],
+            intervals$upper[intervals$ok], dist) ~ 1,
           dist = dist
         ),
         warning = function(w) {
