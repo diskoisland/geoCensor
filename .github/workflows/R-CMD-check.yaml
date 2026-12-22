@@ -53,7 +53,7 @@ jobs:
           empty <- !nzchar(Sys.getenv(keys, unset = ""))
           cat("Installer credential environment empty:", all(empty), "\n")
           if (!all(empty)) stop("Installer credential variables must be empty", call. = FALSE)
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         id: dependencies
         env:
           GITHUB_PAT: ''
