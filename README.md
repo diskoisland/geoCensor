@@ -7,7 +7,7 @@
 
 **Geochemical analysis that keeps detection limits, sampling context and uncertainty visible.**
 
-geoCensor is an R package for use with geochemical database, for example the USGS National Geochemical Database soil and sediment exports and similar geochemical data. It retains,analytical-method flags, missing metadata, results reported below or above analytical detection limits, fits censoring-aware concentration models, and supports spatial declustering of geospatial datasets. The package includes methods for unweighted and spatially weighted rank associations, principal component analysis and positive matrix factorization (experimental).
+geoCensor is an R package for use with geochemical datasets, for example the USGS National Geochemical Database soil and sediment exports and similar geochemical data. It retains,analytical-method flags, missing metadata, results reported below or above analytical detection limits, fits censoring-aware concentration models, and supports spatial declustering of geospatial datasets. The package includes methods for unweighted and spatially weighted rank associations, principal component analysis and positive matrix factorization (experimental).
 
 ## Install
 
