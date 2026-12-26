@@ -7,11 +7,7 @@
 
 **Geochemical analysis that keeps detection limits, sampling context and uncertainty visible.**
 
-geoCensor is an R package for USGS National Geochemical Database soil and sediment
-exports and similar geochemical data. It retains results reported below or above
-analytical limits, fits censoring-aware concentration models, and shows how spatial
-clustering changes descriptive estimates. Analytical-method flags, missing metadata
-and unavailable estimates remain visible throughout.
+geoCensor is an R package for use with geochemical database, for example the USGS National Geochemical Database soil and sediment exports and similar geochemical data. It retains,analytical-method flags, missing metadata, results reported below or above analytical detection limits, fits censoring-aware concentration models, and supports spatial declustering of geospatial datasets. The package includes methods for unweighted and spatially weighted rank associations, principal component analysis and positive matrix factorization (experimental).
 
 ## Install
 
@@ -60,32 +56,26 @@ With your own exports, start with `read_usgs_chemistry()`, which preserves
 identifiers, qualifiers and reported numeric text. Every exported function has a
 help page with a runnable example; `help(package = "geoCensor")` lists them.
 
-## What the package supports
+## The package supports
 
-- Preserve left- and right-censoring instead of replacing nondetects with zero or
-  a fraction of the limit, and keep the source text.
-- Fit descriptive censored lognormal models and inspect alternative distributions.
-- Audit analytical methods, sampling support, coordinate groups and join coverage.
-- Compare cell-declustering scales on the same usable observations.
+- Preserves source text, left- and right-censoring instead of replacing nondetects with zero or
+  a fraction of the detection limit.
+- Fits censored lognormal models and alternative statistical distributions.
+- Audits analytical methods, sampling support, spatial coordinate groups and join coverage.
+- Compares  spatial cell-declustering scales.
 - Bound empirical bands and quantiles without substituting for censored results.
 - Compare unweighted and spatially weighted rank associations.
-- Explore compositional PCA (`pca_coda()`) and uncertainty-weighted positive matrix
-  factorization (`pmf()`), with their assumptions and diagnostics.
-
-Ordinary model confidence intervals require the stated distributional and
-independence assumptions. Routine declustering-weighted confidence limits are not
-provided, and declustering alone does not correct every preferential sampling
-mechanism. Concentration patterns need geological, sampling, analytical and
-human-activity context before any anomaly or source interpretation.
+- Explores data with compositional principal component analysis and uncertainty-weighted positive matrix
+  factorization with diagnostics.
 
 ## Data
 
-The package contains no geochemical database. Download exports separately from the
+The package was created to analyse geochemical databases. For example the USGS 
 [USGS NGDB portal](https://mrdata.usgs.gov/ngdb/) or the current unified USGS
 release, and cite the data you analyse: Granitto, M., Goldman, M.A., Labay, K.,
 San Juan, C.A., Azain, J.S. and Rozinek, T.R. (2026), *Geochemical data for rock,
 sediment, soil, and mineral samples, United States and territories, 1962 to 2023*,
-U.S. Geological Survey data release, <https://doi.org/10.5066/P1FXE9GK>.
+U.S. Geological Survey data release, <https://doi.org/10.5066/P1FXE9GK>. Note that the geoCensor package is not affiliated with the U.S. Geological Survey or its data releases.
 
 ## Citation
 
@@ -108,6 +98,6 @@ the PMF2/ME-2 programs or any other software.
 Development was assisted by AI coding assistants: Claude (Anthropic) and
 ChatGPT (OpenAI), the latter also as an independent reviewer of development
 revisions. All code was directed, reviewed and tested by the author, who is
-responsible for it.
+responsible for it. 
 
 MIT license · Ross Edwards
